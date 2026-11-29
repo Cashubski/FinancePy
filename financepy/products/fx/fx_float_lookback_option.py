@@ -3,11 +3,10 @@
 ##############################################################################
 
 import numpy as np
-from scipy.special import log_ndtr
 
 from ...utils.math import normcdf
-from ...utils.global_vars import G_SMALL
 from ...utils.error import FinError
+from ...models.bs_lookback_option import lookback_reflection_term
 from ...models.gbm_process_simulator import get_paths_times
 from ...products.fx.fx_option import FXOption
 from ...utils.helpers import check_argument_types
@@ -94,44 +93,22 @@ class FXFloatLookbackOption(FXOption):
                 return df * max(running_max - terminal_spot, 0.0)
             raise FinError("Unknown lookback option type:" + str(self.opt_type))
 
-        if abs(r - q) < G_SMALL:
-            q = r + G_SMALL
-
         b = r - q
-        u = v * v / 2.0 / b
-        w = 2.0 * b / v / v
-        expbt = np.exp(b * t_exp)
 
         # Taken from Haug Page 142
         if self.opt_type == OptionTypes.EUROPEAN_CALL:
 
             a1 = (np.log(s0 / s_min) + (b + (v**2) / 2.0) * t_exp) / v / np.sqrt(t_exp)
             a2 = a1 - v * np.sqrt(t_exp)
-
-            if s_min == s0:
-                term = normcdf(-a1 + 2.0 * b * np.sqrt(t_exp) / v) - expbt * normcdf(-a1)
-            elif -w * np.log(s0 / s_min) > 500.0:
-                log_weight = -w * np.log(s0 / s_min)
-                z = -a1 + 2.0 * b * np.sqrt(t_exp) / v
-                term = np.exp(log_weight + log_ndtr(z)) - expbt * normcdf(-a1)
-            else:
-                term = ((s0 / s_min) ** (-w)) * normcdf(-a1 + 2.0 * b * np.sqrt(t_exp) / v) - expbt * normcdf(-a1)
-
-            v = s0 * dq * normcdf(a1) - s_min * df * normcdf(a2) + s0 * df * u * term
+            term = lookback_reflection_term(np.log(s0 / s_min), a1, b, v, t_exp, -1.0)
+            v = s0 * dq * normcdf(a1) - s_min * df * normcdf(a2) + s0 * df * term
 
         elif self.opt_type == OptionTypes.EUROPEAN_PUT:
 
             b1 = (np.log(s0 / s_max) + (b + (v**2) / 2.0) * t_exp) / v / np.sqrt(t_exp)
             b2 = b1 - v * np.sqrt(t_exp)
-
-            if s_max == s0:
-                term = -normcdf(b1 - 2.0 * b * np.sqrt(t_exp) / v) + expbt * normcdf(b1)
-            else:
-                # the power and the probability are combined in log space as either can over- or underflow
-                log_term = -w * np.log(s0 / s_max) + log_ndtr(b1 - 2.0 * b * np.sqrt(t_exp) / v)
-                term = -np.exp(log_term) + expbt * normcdf(b1)
-
-            v = s_max * df * normcdf(-b2) - s0 * dq * normcdf(-b1) + s0 * df * u * term
+            term = lookback_reflection_term(np.log(s0 / s_max), b1, b, v, t_exp, 1.0)
+            v = s_max * df * normcdf(-b2) - s0 * dq * normcdf(-b1) + s0 * df * term
 
         else:
             raise FinError("Unknown lookback option type:" + str(self.opt_type))
