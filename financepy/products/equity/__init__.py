@@ -17,6 +17,7 @@ if EAGER_IMPORTS:
     from .equity_rainbow_option import *
     from .equity_vanilla_option import *
     from .equity_variance_swap import *
+    from .equity_volatility_swap import *
     from .equity_one_touch_option import *
     from .equity_forward import *
     from .equity_swap_leg import *
