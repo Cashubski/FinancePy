@@ -3,6 +3,7 @@ called before, and calc_ror credits the coupons the way the dirty prices do."""
 
 import pytest
 
+from financepy.market.curves.flat_discount_curve import FlatDiscountCurve
 from financepy.products.bonds.bond import Bond, YTMCalcType
 from financepy.utils.date import Date
 from financepy.utils.day_count import DayCountTypes
@@ -55,6 +56,61 @@ def test_settlement_on_maturity(earlier_dt, ex_div_days, accrued, dirty_price):
     assert computed_accrued == pytest.approx(accrued)
     assert computed_dirty_price == pytest.approx(dirty_price)
     assert computed_dirty_price - computed_accrued == pytest.approx(100.0)
+
+
+########################################################################################
+
+
+@pytest.mark.parametrize("earlier_dt", EARLIER_DTS, ids=EARLIER_IDS)
+@pytest.mark.parametrize(
+    "ex_div_days, dirty_price",
+    [(0, 102.0), (7, 100.0)],
+    ids=["no_ex_div", "ex_div"],
+)
+def test_curve_prices_on_maturity(earlier_dt, ex_div_days, dirty_price):
+
+    # The flows paid on the maturity date are owed, as in dirty_price_from_ytm, and
+    # are discounted to the settlement date, so the anchor of the curves cancels out
+    discount_curve = FlatDiscountCurve(ISSUE_DT, 0.05)
+    survival_curve = FlatDiscountCurve(ISSUE_DT, 0.02)
+
+    def bond():
+        b = _bond(ex_div_days)
+        if earlier_dt is not None:
+            b.accrued_interest(earlier_dt, 100.0)
+        return b
+
+    dirty_prices = [
+        bond().dirty_price_from_discount_curve(MATURITY_DT, discount_curve),
+        bond().dirty_price_from_oas(MATURITY_DT, discount_curve, 0.01),
+        bond().dirty_price_from_survival_curve(MATURITY_DT, discount_curve, survival_curve, 0.4),
+    ]
+    clean_prices = [
+        bond().clean_price_from_discount_curve(MATURITY_DT, discount_curve),
+        bond().clean_price_from_survival_curve(MATURITY_DT, discount_curve, survival_curve, 0.4),
+    ]
+
+    assert dirty_prices == pytest.approx([dirty_price] * 3)
+    assert clean_prices == pytest.approx([100.0] * 2)
+
+
+########################################################################################
+
+
+def test_yields_and_spreads_on_maturity_raise():
+
+    # The price no longer depends on a yield or spread on the maturity date
+    bond = _bond()
+    discount_curve = FlatDiscountCurve(ISSUE_DT, 0.05)
+
+    with pytest.raises(FinError, match="on the maturity date"):
+        bond.yield_to_maturity(MATURITY_DT, 100.0)
+
+    with pytest.raises(FinError, match="on the maturity date"):
+        bond.option_adjusted_spread(MATURITY_DT, 100.0, discount_curve)
+
+    with pytest.raises(FinError, match="on the maturity date"):
+        bond.z_spread(MATURITY_DT, 100.0, discount_curve)
 
 
 ########################################################################################
