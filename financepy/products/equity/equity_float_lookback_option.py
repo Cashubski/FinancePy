@@ -3,14 +3,13 @@
 ##############################################################################
 
 import numpy as np
-from scipy.special import log_ndtr
 
 
 from ...utils.math import normcdf
-from ...utils.global_vars import G_SMALL
 from ...utils.error import FinError
 from ...utils.date import Date
 
+from ...models.bs_lookback_option import lookback_reflection_term
 from ...models.gbm_process_simulator import get_paths_times
 from ...products.equity.equity_option import EquityOption
 from ...utils.helpers import label_to_string, check_argument_types
@@ -115,46 +114,24 @@ class EquityFloatLookbackOption(EquityOption):
             maximum = max(smax, s0, terminal_stock)
             return np.exp(-r * t_exp) * (maximum - terminal_stock)
 
-        if abs(r - q) < G_SMALL:
-            q = r + G_SMALL
-
         dq = np.exp(-q * t_exp)
         df = np.exp(-r * t_exp)
         b = r - q
-        u = v * v / 2.0 / b
-        w = 2.0 * b / v / v
-        expbt = np.exp(b * t_exp)
 
         # Taken from Haug Page 142
         if self.opt_type == OptionTypes.EUROPEAN_CALL:
 
             a1 = (np.log(s0 / smin) + (b + (v**2) / 2.0) * t_exp) / v / np.sqrt(t_exp)
             a2 = a1 - v * np.sqrt(t_exp)
-
-            if smin == s0:
-                term = normcdf(-a1 + 2.0 * b * np.sqrt(t_exp) / v) - expbt * normcdf(-a1)
-            elif -w * np.log(s0 / smin) > 500.0:
-                log_weight = -w * np.log(s0 / smin)
-                z = -a1 + 2.0 * b * np.sqrt(t_exp) / v
-                term = np.exp(log_weight + log_ndtr(z)) - expbt * normcdf(-a1)
-            else:
-                term = ((s0 / smin) ** (-w)) * normcdf(-a1 + 2.0 * b * np.sqrt(t_exp) / v) - expbt * normcdf(-a1)
-
-            v = s0 * dq * normcdf(a1) - smin * df * normcdf(a2) + s0 * df * u * term
+            term = lookback_reflection_term(np.log(s0 / smin), a1, b, v, t_exp, -1.0)
+            v = s0 * dq * normcdf(a1) - smin * df * normcdf(a2) + s0 * df * term
 
         elif self.opt_type == OptionTypes.EUROPEAN_PUT:
 
             b1 = (np.log(s0 / smax) + (b + (v**2) / 2.0) * t_exp) / v / np.sqrt(t_exp)
             b2 = b1 - v * np.sqrt(t_exp)
-
-            if smax == s0:
-                term = -normcdf(b1 - 2.0 * b * np.sqrt(t_exp) / v) + expbt * normcdf(b1)
-            else:
-                # the power and the probability are combined in log space as either can over- or underflow
-                log_term = -w * np.log(s0 / smax) + log_ndtr(b1 - 2.0 * b * np.sqrt(t_exp) / v)
-                term = -np.exp(log_term) + expbt * normcdf(b1)
-
-            v = smax * df * normcdf(-b2) - s0 * dq * normcdf(-b1) + s0 * df * u * term
+            term = lookback_reflection_term(np.log(s0 / smax), b1, b, v, t_exp, 1.0)
+            v = smax * df * normcdf(-b2) - s0 * dq * normcdf(-b1) + s0 * df * term
 
         else:
             raise FinError("Unknown lookback OPTION_TYPE:" + str(self.opt_type))
@@ -167,9 +144,6 @@ class EquityFloatLookbackOption(EquityOption):
             print("dq    :", dq, type(dq), np.shape(dq))
             print("df    :", df, type(df), np.shape(df))
             print("b     :", b, type(b), np.shape(b))
-            print("u     :", u, type(u), np.shape(u))
-            print("w     :", w, type(w), np.shape(w))
-            print("expbt :", expbt, type(expbt), np.shape(expbt))
             print("a1    :", a1, type(a1), np.shape(a1))
             print("a2    :", a2, type(a2), np.shape(a2))
             print("term  :", term, type(term), np.shape(term))
