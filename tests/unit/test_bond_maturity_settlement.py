@@ -115,3 +115,32 @@ def test_rate_of_return_coupons(ex_div_days, buy_dt, sell_dt, num_cpns):
     _, _, pnl = _bond(ex_div_days).calc_ror(buy_dt, sell_dt, YTM, YTM, convention)
 
     assert pnl == pytest.approx(2.0 * num_cpns + sell_price - buy_price)
+
+
+########################################################################################
+
+
+@pytest.mark.parametrize("ex_div_days", [0, 7], ids=["no_ex_div", "ex_div"])
+@pytest.mark.parametrize(
+    "first_fwd_dt, last_fwd_dt",
+    [
+        (Date(10, 7, 2029), Date(20, 7, 2029)),
+        (Date(28, 12, 2029), MATURITY_DT),
+    ],
+    ids=["sunday_coupon_date", "final_coupon_period"],
+)
+def test_forward_price_moves_smoothly(ex_div_days, first_fwd_dt, last_fwd_dt):
+
+    # From one forward date to the next, the forward clean price only moves by a
+    # day of repo carry and accrual. Crediting the seller with a coupon that the
+    # forward price also includes, or not crediting one the seller keeps, would
+    # move it by a whole coupon of 2. The 15 Jul 2029 coupon falls on a Sunday and
+    # is paid on the Monday, the final coupon's ex-dividend date is 4 Jan 2030 when
+    # there are 7 ex-dividend days, and the final coupon is paid on the maturity date
+    settle_dt = Date(1, 3, 2027)
+
+    fwd_dts = [first_fwd_dt.add_days(n) for n in range(int(last_fwd_dt - first_fwd_dt) + 1)]
+    prices = [_bond(ex_div_days).forward_price(settle_dt, dt, 100.0, 0.03) for dt in fwd_dts]
+    moves = [abs(b - a) for a, b in zip(prices, prices[1:])]
+
+    assert max(moves) < 0.01
