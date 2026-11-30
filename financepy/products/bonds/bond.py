@@ -613,12 +613,14 @@ class Bond:
         accrued_settle = self.accrued_interest(settle_dt)
         accrued_forward = self.accrued_interest(forward_dt)
 
+        # The seller keeps the coupons that the settlement price includes and the
+        # forward price does not. One kept in an ex-dividend period is paid after
+        # the forward date, so its time to the forward date is negative
         fv_cpns = 0.0
-        for dt, amt in zip(self.payment_dts[1:], self.flow_amounts[1:]):
-            if settle_dt < dt <= forward_dt:
-                t_cpn_to_forward, _, _ = repo_dc.year_frac(dt, forward_dt)
-                g_cpn = 1.0 + repo_rate * t_cpn_to_forward
-                fv_cpns += amt * self.par * g_cpn
+        for pmt_dt, amt in self._cpns_held(settle_dt, forward_dt):
+            t_cpn_to_forward, _, _ = repo_dc.year_frac(pmt_dt, forward_dt)
+            g_cpn = 1.0 + repo_rate * t_cpn_to_forward
+            fv_cpns += amt * self.par * g_cpn
 
         dirty_price = clean_price + accrued_settle
         g = 1.0 + repo_rate * t_fwd
@@ -1658,6 +1660,36 @@ class Bond:
 
     ###########################################################################
 
+    def _cpns_held(self, begin_dt: Date, end_dt: Date):
+        """Return the (payment date, amount per unit of par) of the coupons that a
+        holder from begin_dt to end_dt receives. As in the dirty prices, a
+        settlement on or after a coupon date, or after its ex-dividend date,
+        leaves that coupon to the seller. So the holder receives the coupons the
+        begin price includes and the end price does not. On the maturity date
+        the end price includes the final coupon unless the bond is ex-dividend."""
+
+        cal = Calendar(self.cal_type)
+
+        def is_entitled(settle_dt, cpn_dt, ex_div_dt):
+            return settle_dt < cpn_dt and settle_dt <= ex_div_dt
+
+        held = []
+        flows = zip(self.cpn_dts[1:], self.payment_dts[1:], self.flow_amounts[1:])
+
+        for cpn_dt, pmt_dt, flow in flows:
+            ex_div_dt = cal.add_business_days(cpn_dt, -self.ex_div_days)
+            in_end_price = end_dt == self.maturity_dt == cpn_dt and end_dt <= ex_div_dt
+            if (
+                is_entitled(begin_dt, cpn_dt, ex_div_dt)
+                and not is_entitled(end_dt, cpn_dt, ex_div_dt)
+                and not in_end_price
+            ):
+                held.append((pmt_dt, flow))
+
+        return held
+
+    ###########################################################################
+
     def calc_ror(
         self,
         begin_dt: Date,
@@ -1677,28 +1709,7 @@ class Bond:
         buy_price = self.dirty_price_from_ytm(begin_dt, begin_ytm, convention)
         sell_price = self.dirty_price_from_ytm(end_dt, end_ytm, convention)
 
-        # As in the dirty prices, a settlement on or after a coupon date, or after
-        # its ex-dividend date, leaves that coupon to the seller. So the holder
-        # receives the coupons the buy price includes and the sell price does
-        # not. On the maturity date the sell price includes the final coupon
-        # unless the bond is ex-dividend.
-        cal = Calendar(self.cal_type)
-
-        def is_entitled(settle_dt, cpn_dt, ex_div_dt):
-            return settle_dt < cpn_dt and settle_dt <= ex_div_dt
-
-        dts_cfs = []
-        flows = zip(self.cpn_dts[1:], self.payment_dts[1:], self.flow_amounts[1:])
-
-        for cpn_dt, pmt_dt, flow in flows:
-            ex_div_dt = cal.add_business_days(cpn_dt, -self.ex_div_days)
-            in_sell_price = end_dt == self.maturity_dt == cpn_dt and end_dt <= ex_div_dt
-            if (
-                is_entitled(begin_dt, cpn_dt, ex_div_dt)
-                and not is_entitled(end_dt, cpn_dt, ex_div_dt)
-                and not in_sell_price
-            ):
-                dts_cfs.append((pmt_dt, flow * self.par))
+        dts_cfs = [(pmt_dt, flow * self.par) for pmt_dt, flow in self._cpns_held(begin_dt, end_dt)]
 
         dts_cfs.append((begin_dt, -buy_price))
         dts_cfs.append((end_dt, sell_price))
