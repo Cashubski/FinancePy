@@ -100,6 +100,16 @@ def _g(oas, *args):
 ###############################################################################
 
 
+def _check_not_maturity(bond, settle_dt, measure):
+    """On the maturity date the final flows are paid at once, so the price does
+    not depend on a yield or spread and there is none to solve for."""
+    if settle_dt == bond.maturity_dt:
+        raise FinError(f"Cannot calculate the {measure} on the maturity date")
+
+
+###############################################################################
+
+
 def _validate_yield(ytm):
 
     ytms = []
@@ -1179,8 +1189,8 @@ class Bond:
             cpn_dt = self.cpn_dts[i]
             pmt_dt = self.payment_dts[i]
 
-            # Only consider flows where the coupon date is in the future
-            if cpn_dt > settle_dt:
+            # Only consider flows that the buyer is owed
+            if self._is_owed(cpn_dt, settle_dt):
 
                 # Check for ex-dividend status on the next immediate coupon
                 # This is only relevant for the first future coupon encountered
@@ -1224,6 +1234,8 @@ class Bond:
 
         if settle_dt < self.issue_dt:
             raise FinError("Settlement date falls before issue date")
+
+        _check_not_maturity(self, settle_dt, "yield to maturity")
 
         clean_prices = _vectorise_price(clean_price)
 
@@ -1296,6 +1308,15 @@ class Bond:
         # use the final coupon period
         self._pcd = self.cpn_dts[-2]
         self._ncd = self.cpn_dts[-1]
+
+    ###########################################################################
+
+    def _is_owed(self, cpn_dt: Date, settle_dt: Date):
+        """Whether the buyer is owed the flow of coupon date cpn_dt. A coupon
+        paid on the settlement date goes to the seller, except on the maturity
+        date, when the final flows are still owed, as in dirty_price_from_ytm."""
+
+        return cpn_dt > settle_dt or cpn_dt == settle_dt == self.maturity_dt
 
     ###########################################################################
 
@@ -1408,6 +1429,7 @@ class Bond:
         """Calculate the z-spread of the bond. The discount curve
         is a Ibor curve that is passed in."""
         check_curve_dt(settle_dt, discount_curve)
+        _check_not_maturity(self, settle_dt, "z-spread")
 
         self.accrued_int = self.accrued_interest(settle_dt, 1.0)
         accrued_amount = self.accrued_int * self.par
@@ -1486,7 +1508,7 @@ class Bond:
             pmt_dt = self.payment_dts[i]
             cpn_dt = self.cpn_dts[i]  # Use coupon date for ownership logic
 
-            if cpn_dt > settle_dt:
+            if self._is_owed(cpn_dt, settle_dt):
 
                 t = times_from_dates(settle_dt, pmt_dt, curve_dc_type)
                 t = np.maximum(t, G_SMALL)
@@ -1525,6 +1547,7 @@ class Bond:
         and the discount relative to which the spread is to be computed."""
 
         check_curve_dt(settle_dt, discount_curve)
+        _check_not_maturity(self, settle_dt, "OAS")
 
         if isinstance(clean_price, float) or isinstance(clean_price, np.float64):
             clean_prices = np.array([clean_price])
@@ -1602,7 +1625,7 @@ class Bond:
             pmt_dt = self.payment_dts[i]
             cpn_dt = self.cpn_dts[i]
 
-            if cpn_dt > settle_dt:
+            if self._is_owed(cpn_dt, settle_dt):
                 df = discount_curve.df(pmt_dt)
                 q = survival_curve.survival_prob(pmt_dt)
 
