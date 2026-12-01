@@ -1381,15 +1381,19 @@ class Bond:
         accrued_amount = self.accrued_int * self.par
         bond_price = clean_price + accrued_amount
 
-        # Calculate the price of the bond discounted on the Ibor curve
+        # Calculate the price of the bond discounted on the Ibor curve, with
+        # the flows of dirty_price_from_discount_curve: the coupons the buyer
+        # is owed, without the next one when the bond settles ex-dividend
         pv_ibor = 0.0
         prev_dt = self._pcd
 
-        for dt in self.payment_dts[1:]:
-            # coupons paid on a settlement date are paid to the seller
-            if dt > settle_dt:
-                df = discount_curve.df(dt)
-                pv_ibor += df * self.cpn / self.freq
+        for cpn_dt, pmt_dt in zip(self.cpn_dts[1:], self.payment_dts[1:]):
+            if not self._is_owed(cpn_dt, settle_dt):
+                continue
+            if cpn_dt == self._ncd and settle_dt > self.ex_div_dt:
+                continue
+            df = discount_curve.df(pmt_dt)
+            pv_ibor += df * self.cpn / self.freq
 
         pv_ibor += discount_curve.df(self.payment_dts[-1])
 
