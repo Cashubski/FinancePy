@@ -132,8 +132,15 @@ class EquitySwap:
         dividend_curve: DiscountCurve = None,
         current_price: float = None,
         first_fixing_rate: float = None,
+        current_reset_price: float = None,
     ):
-        """Value the Equity swap on a valuation date."""
+        """Value the equity swap on a valuation date.
+
+        current_price is required after the effective date. For the current
+        period, current_reset_price is the equity level at the reset date. The
+        strike supplies the first reset fixing; later fixings are required
+        when valuing between reset dates.
+        """
 
         check_curve_dt(value_dt, discount_curve)
         check_curve_dt(value_dt, dividend_curve)
@@ -144,6 +151,7 @@ class EquitySwap:
             index_curve,
             dividend_curve,
             current_price,
+            current_reset_price,
         )
         self._fill_rate_notional_array()
 
