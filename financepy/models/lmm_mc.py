@@ -94,10 +94,12 @@ def lmm_swaption_vol_approx(a, b, fwd0, taus, zetas, rho):
 
     wts = np.zeros(num_periods)
     pv01ab = 0.0
-    for k in range(a + 1, b):
+    for k in range(a, b):
         pv01ab += taus[k] * p[k]
 
-    sab = (p[a] - p[b - 1]) / pv01ab
+    # p[i] is P(0, T_i+1) so the swap start discount factor P(0, T_a) is p[a-1]
+    p_ta = 1.0 if a == 0 else p[a - 1]
+    sab = (p_ta - p[b - 1]) / pv01ab
 
     for i in range(a, b):
         wts[i] = taus[i] * p[i] / pv01ab
