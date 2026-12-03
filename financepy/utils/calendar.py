@@ -836,6 +836,10 @@ class Calendar:
         if m == 1 and d == 1:  # new years day
             return True
 
+        # New Year's Day on a Saturday or Sunday is observed on the Monday
+        if m == 1 and d in (2, 3) and weekday == Date.MON:
+            return True
+
         if m == 1 and d == 26:  # Australia day
             return True
 
@@ -878,7 +882,9 @@ class Calendar:
         if m == 12 and d == 26 and weekday == Date.MON:  # Xmas
             return True
 
-        if m == 12 and d == 27 and weekday == Date.MON:  # Xmas
+        # Christmas on a Saturday is observed on Monday 27 December, and
+        # Christmas on a Sunday on Tuesday 27 December (after Boxing Day)
+        if m == 12 and d == 27 and weekday in (Date.MON, Date.TUE):  # Xmas
             return True
 
         if m == 12 and d == 26:  # Boxing day
@@ -887,7 +893,9 @@ class Calendar:
         if m == 12 and d == 27 and weekday == Date.MON:  # Boxing
             return True
 
-        if m == 12 and d == 28 and weekday == Date.MON:  # Boxing
+        # Boxing Day on a Saturday is observed on Monday 28 December, and
+        # on a Sunday (Christmas on Saturday) on Tuesday 28 December
+        if m == 12 and d == 28 and weekday in (Date.MON, Date.TUE):  # Boxing
             return True
 
         return False
@@ -2090,8 +2098,8 @@ class Calendar:
         if m == 1 and d == 2 and weekday == Date.MON:  # NYD
             return True
 
-        if m == 1 and d == 3 and weekday == Date.MON:  # NYD
-            return True
+        # No Monday 3 January holiday. Under US federal rules a holiday on a
+        # Saturday is observed on the Friday before (31 December, below).
 
         if m == 1 and d >= 15 and d < 22 and weekday == Date.MON:  # MLK
             return True
@@ -2703,10 +2711,13 @@ class Calendar:
         if m == 12 and d == 26:  # Boxing holiday
             return True
 
-        if m == 12 and d == 27 and weekday == Date.MON:  # Boxing holiday
+        # Boxing Day moves to Tuesday 27 December when Christmas is observed
+        # on Monday 26 December, and to Monday or Tuesday 28 December when
+        # 26 December falls on a Saturday or Sunday
+        if m == 12 and d == 27 and weekday == Date.TUE:  # Boxing holiday
             return True
 
-        if m == 12 and d == 28 and weekday == Date.TUE:  # Boxing holiday
+        if m == 12 and d == 28 and weekday in (Date.MON, Date.TUE):  # Boxing holiday
             return True
 
         return False
@@ -3074,7 +3085,7 @@ class Calendar:
         if m == 1 and d == 1:  # new year's day
             return True
 
-        if m == 5 and d == 1:  # May day
+        if m == 5 and d == 1 and y >= 2000:  # May day
             return True
 
         if not MIN_CALENDAR_YEAR <= y <= MAX_CALENDAR_YEAR:
@@ -3083,14 +3094,14 @@ class Calendar:
         if m == 12 and d == 25:  # Xmas bank holiday
             return True
 
-        if m == 12 and d == 26:  # Xmas bank holiday
+        if m == 12 and d == 26 and y >= 2000:  # Xmas bank holiday
             return True
 
         # Additional closing days for the Year 2000 and euro cash changeovers
         if m == 12 and d == 31 and y in (1999, 2001):
             return True
 
-        if m == 3 or m == 4:
+        if y >= 2000 and (m == 3 or m == 4):
             # Easter Monday falls between Mar 24 and Apr 26 and Good Friday
             # is three days before it
             return day_in_year - easter_monday_day[y - MIN_CALENDAR_YEAR] in (0, -3)

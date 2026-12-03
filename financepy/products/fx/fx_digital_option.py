@@ -133,10 +133,13 @@ class FXDigitalOption:
             raise FinError("Option time to maturity is less than zero.")
 
         t_del = np.maximum(t_del, 1e-10)
+        t_spot = option_years(value_dt, spot_dt)
 
-        # TODO RESOLVE t_del versus TEXP
+        # Today's spot rate settles on the spot date, so the forward to delivery
+        # grows from the spot date. The payment is discounted from delivery.
         dom_df = domestic_curve.df_t(t_del)
-        for_df = foreign_curve.df_t(t_del)
+        dom_fwd_df = dom_df / domestic_curve.df_t(t_spot)
+        for_fwd_df = foreign_curve.df_t(t_del) / foreign_curve.df_t(t_spot)
 
         if not isinstance(model, BlackScholes):
             raise FinError("Model must be BlackScholes.")
@@ -146,7 +149,7 @@ class FXDigitalOption:
         if t_exp == 0.0:
             f = spot_fx_rate
         else:
-            f = spot_fx_rate * for_df / dom_df
+            f = spot_fx_rate * for_fwd_df / dom_fwd_df
         k = self.strike_fx_rate
         v = model.volatility
         vol_sqrt_t = v * np.sqrt(t_exp)
@@ -156,11 +159,12 @@ class FXDigitalOption:
         d1 = _standardized_distance(d1_numerator, vol_sqrt_t)
         d2 = _standardized_distance(d2_numerator, vol_sqrt_t)
 
+        # One foreign unit paid at delivery is worth dom_df * f in domestic currency.
         if self.opt_type == OptionTypes.DIGITAL_CALL and self.for_name == self.prem_currency:
-            v = spot_fx_rate * for_df * normcdf_vect(d1)
+            v = dom_df * f * normcdf_vect(d1)
 
         elif self.opt_type == OptionTypes.DIGITAL_PUT and self.for_name == self.prem_currency:
-            v = spot_fx_rate * for_df * normcdf_vect(-d1)
+            v = dom_df * f * normcdf_vect(-d1)
 
         elif self.opt_type == OptionTypes.DIGITAL_CALL and self.dom_name == self.prem_currency:
             v = dom_df * normcdf_vect(d2)
@@ -214,8 +218,9 @@ class FXDigitalOption:
 
         spot_dt = value_dt.add_weekdays(self.spot_days)
 
-        t_del = option_years(spot_dt, self.delivery_dt)
-        t_exp = option_years(spot_dt, self.expiry_dt)
+        t_spot = option_years(value_dt, spot_dt)
+        t_del = option_years(value_dt, self.delivery_dt)
+        t_exp = option_years(value_dt, self.expiry_dt)
 
         # ------------------------------------------------------------------
         # Market parameters
@@ -223,12 +228,16 @@ class FXDigitalOption:
 
         t = max(t_exp, 1.0e-10)
 
-        dom_df = domestic_curve.df_t(t)
+        # As in value(): the forward grows from the spot date to delivery and
+        # the payment is discounted from delivery.
+        dom_df = domestic_curve.df_t(t_del)
+        dom_fwd_df = dom_df / domestic_curve.df_t(t_spot)
+        for_fwd_df = foreign_curve.df_t(t_del) / foreign_curve.df_t(t_spot)
 
-        r_d = domestic_curve.zero_rate_cc(self.expiry_dt)
-        r_f = foreign_curve.zero_rate_cc(self.expiry_dt)
-
-        mu = r_d - r_f
+        if t_exp == 0.0:
+            f = spot_fx_rate
+        else:
+            f = spot_fx_rate * for_fwd_df / dom_fwd_df
 
         v = model.volatility
 
@@ -241,7 +250,7 @@ class FXDigitalOption:
         rng = np.random.default_rng(seed)
         g = rng.standard_normal(num_paths)
 
-        s = spot_fx_rate * np.exp((mu - v * v / 2.0) * t)
+        s = f * np.exp(-v * v / 2.0 * t)
         m = np.exp(g * np.sqrt(t) * v)
 
         s_1 = s * m

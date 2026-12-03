@@ -474,3 +474,15 @@ def test_leap_day_only_valid_in_leap_year():
 def test_invalid_time_components_raise_finerror(hour, minute, second):
     with pytest.raises(FinError, match="Invalid hour, minute or second"):
         Date(1, 1, 2020, hour, minute, second)
+
+
+########################################################################################
+
+
+def test_add_months_and_years_accept_numpy_scalars():
+    dt = Date(31, 1, 2024)
+
+    assert dt.add_months(np.int64(1)) == dt.add_months(1)
+    assert dt.add_months(np.float64(1.0)) == dt.add_months(1)
+    assert dt.add_years(np.int64(1)) == dt.add_years(1)
+    assert dt.add_years(np.float64(0.5)) == dt.add_years(0.5)

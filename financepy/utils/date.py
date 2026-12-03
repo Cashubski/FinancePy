@@ -729,7 +729,7 @@ class Date:
 
         scalar_flag = False
 
-        if isinstance(mm, (int, float)):
+        if isinstance(mm, (int, float, np.integer, np.floating)):
             mm_vector = [mm]
             scalar_flag = True
         else:
@@ -792,7 +792,7 @@ class Date:
         num_years = 1
         scalar_flag = False
 
-        if isinstance(yy, int) or isinstance(yy, float):
+        if isinstance(yy, (int, float, np.integer, np.floating)):
             yy_vector = [yy]
             scalar_flag = True
         else:

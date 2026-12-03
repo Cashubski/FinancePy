@@ -196,6 +196,20 @@ def test_us_government_securities_new_year_on_saturday():
     assert cal.add_business_days(Date(30, 12, 2021), 1) == Date(31, 12, 2021)
 
 
+def test_us_new_year_on_saturday():
+    cal = Calendar(CalendarTypes.UNITED_STATES)
+
+    # When 1 January is a Saturday the holiday is observed on Friday
+    # 31 December, and Monday 3 January is a normal business day
+    for year in [2011, 2022, 2028]:
+        assert cal.is_holiday(Date(31, 12, year - 1)), year
+        assert cal.is_business_day(Date(3, 1, year)), year
+
+    # When 1 January is a Sunday it is still observed on Monday 2 January
+    assert cal.is_holiday(Date(2, 1, 2023))
+    assert cal.add_business_days(Date(30, 12, 2021), 1) == Date(3, 1, 2022)
+
+
 @pytest.mark.parametrize(
     "calendar_type", [CalendarTypes.UNITED_KINGDOM, CalendarTypes.LONDON]
 )
@@ -246,6 +260,33 @@ def test_toronto_new_year_on_saturday_observed_on_monday():
         assert cal.is_holiday(Date(3, 1, y)), y
 
 
+def test_canada_boxing_day_observed():
+    cal = Calendar(CalendarTypes.CANADA)
+
+    # 26 December falls on a Saturday, so Boxing Day is observed on
+    # Monday 28 December
+    for y in [2015, 2020, 2026]:
+        assert cal.is_holiday(Date(28, 12, y)), y
+        assert cal.is_business_day(Date(29, 12, y)), y
+
+    # 25 December falls on a Sunday, so Christmas is observed on Monday
+    # 26 December and Boxing Day on Tuesday 27 December
+    for y in [2016, 2022]:
+        assert cal.is_holiday(Date(26, 12, y)), y
+        assert cal.is_holiday(Date(27, 12, y)), y
+        assert cal.is_business_day(Date(28, 12, y)), y
+
+    # 25 December falls on a Saturday, so both are observed on Monday
+    # 27 and Tuesday 28 December
+    for y in [2021, 2027]:
+        assert cal.is_holiday(Date(27, 12, y)), y
+        assert cal.is_holiday(Date(28, 12, y)), y
+        assert cal.is_business_day(Date(29, 12, y)), y
+
+    assert cal.add_business_days(Date(23, 12, 2022), 1) == Date(28, 12, 2022)
+    assert cal.add_business_days(Date(24, 12, 2026), 1) == Date(29, 12, 2026)
+
+
 def test_italy_st_francis_national_holiday_from_2026():
     cal = Calendar(CalendarTypes.ITALY)
 
@@ -275,6 +316,51 @@ def test_uk_one_off_bank_holidays(calendar_type):
     # 2 May 2011 was the early May bank holiday
     assert cal.adjust(Date(29, 4, 2011), BusDayAdjustTypes.FOLLOWING) == Date(3, 5, 2011)
     assert cal.is_business_day(Date(31, 12, 2010))
+
+
+def test_australia_new_year_observed():
+    cal = Calendar(CalendarTypes.AUSTRALIA)
+
+    # 1 January falls on a Saturday, so New Year's Day is observed on
+    # Monday 3 January
+    for y in [2022, 2028, 2033]:
+        assert cal.is_holiday(Date(3, 1, y)), y
+        assert cal.is_business_day(Date(4, 1, y)), y
+
+    # 1 January falls on a Sunday, so New Year's Day is observed on
+    # Monday 2 January
+    for y in [2012, 2017, 2023]:
+        assert cal.is_holiday(Date(2, 1, y)), y
+        assert cal.is_business_day(Date(3, 1, y)), y
+
+    assert cal.add_business_days(Date(30, 12, 2022), 1) == Date(3, 1, 2023)
+
+
+def test_australia_christmas_and_boxing_day_observed():
+    cal = Calendar(CalendarTypes.AUSTRALIA)
+
+    # 25 December falls on a Sunday, so Boxing Day is Monday 26 December
+    # and Christmas is observed on Tuesday 27 December
+    for y in [2016, 2022, 2033]:
+        assert cal.is_holiday(Date(26, 12, y)), y
+        assert cal.is_holiday(Date(27, 12, y)), y
+        assert cal.is_business_day(Date(28, 12, y)), y
+
+    # 25 December falls on a Saturday, so Christmas is observed on Monday
+    # 27 December and Boxing Day on Tuesday 28 December
+    for y in [2021, 2027, 2032]:
+        assert cal.is_holiday(Date(27, 12, y)), y
+        assert cal.is_holiday(Date(28, 12, y)), y
+        assert cal.is_business_day(Date(29, 12, y)), y
+
+    # 26 December falls on a Saturday, so Boxing Day is observed on
+    # Monday 28 December (unchanged)
+    for y in [2015, 2020, 2026]:
+        assert cal.is_holiday(Date(28, 12, y)), y
+        assert cal.is_business_day(Date(29, 12, y)), y
+
+    assert cal.add_business_days(Date(23, 12, 2022), 1) == Date(28, 12, 2022)
+    assert cal.add_business_days(Date(24, 12, 2021), 1) == Date(29, 12, 2021)
 
 
 @pytest.mark.parametrize(
@@ -316,6 +402,30 @@ def test_target_additional_closing_days():
 
     assert cal.is_business_day(Date(31, 12, 2002))
     assert cal.is_business_day(Date(31, 12, 2026))
+
+
+def test_target_closing_days_start_in_2000():
+    cal = Calendar(CalendarTypes.TARGET)
+
+    # Good Friday and Easter Monday became TARGET closing days in 2000
+    for dt in [Date(2, 4, 1999), Date(5, 4, 1999)]:
+        assert not cal.is_holiday(dt), dt
+        assert cal.is_business_day(dt), dt
+
+    for dt in [Date(21, 4, 2000), Date(24, 4, 2000), Date(18, 4, 2025), Date(21, 4, 2025)]:
+        assert cal.is_holiday(dt), dt
+        assert not cal.is_business_day(dt), dt
+
+    # 1999 closing days were New Year's Day, Christmas Day and 31 December
+    for dt in [Date(1, 1, 1999), Date(25, 12, 1999), Date(31, 12, 1999)]:
+        assert cal.is_holiday(dt), dt
+
+    # 1 May and 26 December are closing days from 2000
+    for dt in [Date(1, 5, 2000), Date(26, 12, 2000), Date(1, 5, 2026), Date(26, 12, 2025)]:
+        assert cal.is_holiday(dt), dt
+
+    for dt in [Date(1, 5, 1999), Date(26, 12, 1999)]:
+        assert not cal.is_holiday(dt), dt
 
 
 def test_modified_following_does_not_cross_month():

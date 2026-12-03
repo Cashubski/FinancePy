@@ -137,8 +137,11 @@ class CDSOption:
 
         log_percentage("Volatility", volatility, level=2)
 
+        # The forward protection leg uses the recovery rate the issuer curve
+        # was calibrated with, as the front-end protection below does
         fwd_spread, fwd_rpv01, _ = self.cds.par_spread(value_dt,
                                                        issuer_curve,
+                                                       issuer_curve.recovery_rate,
                                                        all_values=True)
 
         t_exp = option_years(value_dt, self.expiry_dt)
@@ -152,7 +155,7 @@ class CDSOption:
 
         # Black formula's zero-variance limit
         if vol_sqrt_t == 0.0:
-            if self.long_protection:
+            if self.is_payer:
                 option_value = max(fwd_spread - strike, 0.0)
             else:
                 option_value = max(strike - fwd_spread, 0.0)
@@ -223,7 +226,6 @@ class CDSOption:
         """print out details of the CDS contract and all the calculated
         cash flows"""
         s = label_to_string("OBJECT TYPE", type(self).__name__)
-        s += label_to_string("EFFECTIVE DATE", self.step_in_dt)
         s += label_to_string("EXPIRY DATE", self.expiry_dt)
         s += label_to_string("TERMINATION DATE", self.maturity_dt)
         s += label_to_string("STRIKE SPREAD", self.strike_cpn * 10000, "bp\n")

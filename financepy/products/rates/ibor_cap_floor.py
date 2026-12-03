@@ -11,6 +11,8 @@ from typing import Union
 
 from enum import Enum
 
+import numpy as np
+
 from ...utils.date import Date
 from ...utils.calendar import Calendar
 from ...utils.calendar import CalendarTypes
@@ -28,11 +30,13 @@ from ...models.black import Black
 from ...models.black_shifted import BlackShifted
 from ...models.bachelier import Bachelier
 from ...models.sabr import SABR
+from ...models.sabr_normal import NormalSABR
 from ...models.sabr_shifted import SABRShifted
 from ...models.hw_tree import HWTree
 from ...utils.global_types import CapFloorTypes, OptionTypes
 from ...utils.check_values import check_curve_dt
 from ...market.curves.discount_curve import DiscountCurve
+from ...market.curves.interpolator import InterpTypes
 from ...models.model import Model
 from ...utils.valuation_log import log_value, log_table, log_row
 
@@ -131,14 +135,15 @@ class IborCapFloor:
 
     def value(self, value_dt: Date, libor_curve: DiscountCurve, model: Model):
         """Value the cap or floor using the chosen model which specifies
-        the volatility of the Ibor rate to the cap start date."""
+        the volatility of the Ibor rate to the cap start date. Bachelier and
+        NormalSABR permit negative strikes."""
 
         check_curve_dt(value_dt, libor_curve)
 
         num_options = len(self.caplet_floorlet_dates)
         strike_rate = self.strike_rate
 
-        if strike_rate < 0.0:
+        if strike_rate < 0.0 and not isinstance(model, (Bachelier, NormalSABR)):
             raise FinError("Strike < 0.0")
 
         if num_options <= 1:
@@ -237,7 +242,7 @@ class IborCapFloor:
         k = self.strike_rate
         df = libor_curve.df(caplet_end_dt)
 
-        if k == 0.0:
+        if k == 0.0 and not isinstance(model, (Bachelier, NormalSABR)):
             k = 1e-10
 
         caplet_floorlet_value = 0.0
@@ -256,7 +261,7 @@ class IborCapFloor:
             elif self.opt_type == CapFloorTypes.FLOOR:
                 caplet_floorlet_value = model.value(fwd, k, t_exp, df, OptionTypes.EUROPEAN_PUT)
 
-        elif isinstance(model, Bachelier):
+        elif isinstance(model, (Bachelier, NormalSABR)):
 
             if self.opt_type == CapFloorTypes.CAP:
                 caplet_floorlet_value = model.value(fwd, k, t_exp, df, OptionTypes.EUROPEAN_CALL)
@@ -287,8 +292,17 @@ class IborCapFloor:
             notional_adj = 1.0 + self.strike_rate * alpha
             face_amount = 1.0
 
-            df_times = libor_curve._times
-            df_values = libor_curve._dfs
+            if getattr(libor_curve, "_interp_type", None) == InterpTypes.FLAT_FWD_RATES:
+                df_times, df_values = libor_curve._times, libor_curve._dfs
+            else:
+                # The ZCB pricer interpolates flat-forward; make both
+                # required discounts from the supplied curve knots.
+                if t_exp > 0.0:
+                    df_times = np.array([0.0, t_exp, t_mat])
+                    df_values = np.array([1.0, libor_curve.df(caplet_start_dt), df])
+                else:
+                    df_times = np.array([0.0, t_mat])
+                    df_values = np.array([1.0, df])
 
             v = model.option_on_zcb(t_exp, t_mat, strike_price, face_amount, df_times, df_values)
 
