@@ -332,13 +332,16 @@ class BondFuture:
         ai_delivery = bond.accrued_interest(delivery_dt)
         full_price = clean_price + ai_settle
 
+        # The coupons the holder gets between settlement and delivery, chosen
+        # as in Bond.forward_price. A coupon kept in an ex-dividend period at
+        # delivery is paid after delivery, so its weight below is negative.
         fv_cpns = 0.0
         weighted_days_sum = 0.0
-        for dt, amt in zip(bond.cpn_dts[1:], bond.flow_amounts[1:]):
-            if settle_dt < dt <= delivery_dt:
-                fv_cpns += amt * bond.par
-                # Coupons reduce financing from receipt until delivery.
-                weighted_days_sum += (delivery_dt - dt) * amt * bond.par
+        for pmt_dt, flow in bond._cpns_held(settle_dt, delivery_dt):
+            amt = flow * bond.par
+            fv_cpns += amt
+            # Coupons reduce financing from receipt until delivery.
+            weighted_days_sum += (delivery_dt - pmt_dt) * amt
 
         if fv_cpns > 0:
             avg_coupon_days = weighted_days_sum / fv_cpns
