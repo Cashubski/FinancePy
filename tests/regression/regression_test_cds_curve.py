@@ -146,9 +146,9 @@ def test_cds_recovery_rate():
     for i in range(len(spreads)):
         freq_type = FrequencyTypes.MONTHLY
         accrual_dc_type = DayCountTypes.ACT_360
-        cal_type = CalendarTypes.WEEKEND
-        bd_type = BusDayAdjustTypes.FOLLOWING
-        dg_type = DateGenRuleTypes.FORWARD
+        calendar_type = CalendarTypes.WEEKEND
+        bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+        date_gen_rule_type = DateGenRuleTypes.FORWARD
         cds1 = CDS(
             settle_dt,
             tenors[i],
@@ -156,9 +156,9 @@ def test_cds_recovery_rate():
             notional=100,
             freq_type=freq_type,
             accrual_dc_type=accrual_dc_type,
-            cal_type=cal_type,
-            bd_type=bd_type,
-            dg_type=dg_type,
+            calendar_type=calendar_type,
+            bus_day_adjust_type=bus_day_adjust_type,
+            date_gen_rule_type=date_gen_rule_type,
         )
 
         cdss.append(cds1)

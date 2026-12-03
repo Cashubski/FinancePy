@@ -54,7 +54,7 @@ def test_bond_bootstrap_discount_curve():
             freq_type,
             acc_dc_type,
             ex_div_days=ex_div_days,
-            cal_type=cal,
+            calendar_type=cal,
         )
 
         bonds.append(bond)

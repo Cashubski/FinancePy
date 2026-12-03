@@ -366,9 +366,9 @@ for tenor, spread in zip(
         notional=100,
         freq_type=freq_type,
         accrual_dc_type=accrual_dc_type,
-        cal_type=cal_type,
-        bd_type=bd_type,
-        dg_type=dg_type,
+        calendar_type=cal_type,
+        business_day_type=bd_type,
+        date_gen_rule_type=dg_type,
     )
 
     cdss.append(cds)

@@ -114,3 +114,23 @@ def test_digitals_with_spot_lag_decompose_the_vanilla_call():
     expected = _lag_value(vanilla)["v"]
 
     assert np.isclose(_lag_value(asset) - k * _lag_value(cash), expected, rtol=1e-6)
+
+
+def test_digital_monte_carlo_with_spot_lag_uses_the_delivery_forward_and_discount():
+    """A digital call plus a digital put at the same strike pays one unit for sure, so
+    in Monte Carlo the pair is worth the value of that unit paid on the delivery date,
+    the same as in the analytic value."""
+    for prem_currency in ("USD", "EUR"):
+        options = [
+            FXDigitalOption(lag_expiry_dt, 1.10, "EURUSD", opt_type, 1.0, prem_currency, 2)
+            for opt_type in (OptionTypes.DIGITAL_CALL, OptionTypes.DIGITAL_PUT)
+        ]
+        mc = sum(
+            option.value_mc(
+                lag_value_dt, spot_fx_rate, lag_domestic_curve, lag_foreign_curve, model,
+                num_paths=200000,
+            )
+            for option in options
+        )
+        analytic = sum(_lag_value(option) for option in options)
+        assert np.isclose(mc, analytic, rtol=1e-4)

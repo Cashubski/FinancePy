@@ -57,6 +57,17 @@ def _escape_markdown(value):
     return str(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
 
 
+def _escape_latex_with_math(value):
+    """Escape ordinary text but preserve inline $...$ LaTeX math."""
+    parts = re.split(r"(\$[^$\n]+\$)", str(value))
+
+    return "".join(
+        part if part.startswith("$") and part.endswith("$")
+        else _escape_latex(part)
+        for part in parts
+    )
+
+
 def _escape_latex(value):
     replacements = {
         "\\": r"\textbackslash{}",
@@ -154,41 +165,71 @@ class ValuationLog:
                     pairs.extend(next_entry["values"])
                     i += 1
                 yield "values", pairs
+
             elif kind == "table":
+                headers = entry["headers"]
                 rows = []
                 i += 1
-                while i < len(self.entries) and self.entries[i]["type"] == "row":
-                    rows.append(self.entries[i]["values"])
+
+                while (
+                    i < len(self.entries)
+                    and self.entries[i]["type"] in ("row", "divider")
+                ):
+                    next_entry = self.entries[i]
+
+                    if next_entry["type"] == "divider":
+                        rows.append(None)
+                    else:
+                        rows.append(next_entry["values"])
+
                     i += 1
-                yield "table", (entry["headers"], rows)
+
+                yield "table", (headers, rows)
+
             else:
                 raise ValueError(f"Unknown valuation log entry type: {kind}")
 
     def _table_lines(self, headers, rows):
+        data_rows = [row for row in rows if row is not None]
+
         widths = [
             max(
                 self.min_width,
                 len(str(header)),
-                *(len(self._format(row[i])) for row in rows),
+                *(len(self._format(row[i])) for row in data_rows),
             )
             for i, header in enumerate(headers)
         ]
 
         def format_cells(values, is_header=False):
             parts = []
+
             for i, value in enumerate(values):
                 display = str(value) if is_header else self._format(value)
-                is_numeric = isinstance(value, Real) and not isinstance(value, bool)
+                is_numeric = (
+                    isinstance(value, Real)
+                    and not isinstance(value, bool)
+                )
+
                 if is_header or is_numeric:
                     parts.append(f"{display:>{widths[i]}}")
                 else:
                     parts.append(f"{display:<{widths[i]}}")
+
             return "  ".join(parts)
 
+        separator = "-" * (
+            sum(widths) + 2 * (len(widths) - 1)
+        )
+
         yield format_cells(headers, is_header=True)
-        yield "-" * (sum(widths) + 2 * (len(widths) - 1))
+        yield separator
+
         for row in rows:
-            yield format_cells(row)
+            if row is None:
+                yield separator
+            else:
+                yield format_cells(row)
 
     def to_string(self, show_methods=True):
         """Return a readable plain-text valuation report."""
@@ -229,10 +270,18 @@ class ValuationLog:
                 headers, rows = data
                 lines.append("| " + " | ".join(_escape_markdown(x) for x in headers) + " |")
                 lines.append("| " + " | ".join("---:" for _ in headers) + " |")
+
                 for row in rows:
-                    lines.append("| " + " | ".join(
-                        _escape_markdown(self._format(x)) for x in row
-                    ) + " |")
+                    if row is None:
+                        continue
+
+                    lines.append(
+                        "| " + " | ".join(
+                            _escape_markdown(self._format(x))
+                            for x in row
+                        ) + " |"
+                    )
+
                 lines.append("")
         return "\n".join(lines).strip()
 
@@ -249,36 +298,44 @@ class ValuationLog:
                 for i in range(len(headers))
             )
 
+            alignment = "c" * len(headers)
+
             out = [
                 r"\begin{tabular}{" + alignment + "}",
                 r"\hline",
             ]
 
             if show_header:
-                out.append(" & ".join(_escape_latex(x) for x in headers) + r" \\")
+                out.append(" & ".join(_escape_latex_with_math(x) for x in headers) + r" \\")
                 out.append(r"\hline")
 
             for row in rows:
-                out.append(
-                    " & ".join(_escape_latex(self._format(x)) for x in row) + r" \\"
-                )
-
+                if row is None:
+                    out.append(r"\hline")
+                else:
+                    out.append(
+                        " & ".join(
+                            _escape_latex_with_math(self._format(x))
+                            for x in row
+                        ) + r" \\"
+                    )
             out.extend((r"\hline", r"\end{tabular}"))
+
             return out
 
         for kind, data in self._blocks(show_methods):
             if kind == "section":
-                lines.extend((r"\textbf{" + _escape_latex(data) + "}", ""))
+                lines.extend((r"\textbf{" + _escape_latex_with_math(data) + "}", ""))
                 lines.append(r"\par\medskip")
             elif kind == "method":
-                lines.extend((r"\textbf{" + _escape_latex(data) + "}", ""))
+                lines.extend((r"\textbf{" + _escape_latex_with_math(data) + "}", ""))
             elif kind == "values":
                 lines.extend(table(("Parameter", "Value"), data, show_header=False))
                 lines.append(r"\par\medskip")
             elif kind == "table":
                 headers, rows = data
                 lines.extend(table(headers, rows))
-                lines.append(r"\par\medskip")
+#                lines.append(r"\par\medskip")
 
         return "\n".join(lines).strip()
 
@@ -301,6 +358,24 @@ def log_section(title, level=1):
     logger._table_open = False
     if level <= logger.verbosity:
         logger.entries.append({"type": "section", "title": str(title), "level": level})
+
+
+def log_divider():
+    """Insert a horizontal divider in the current table."""
+    logger = _active_log.get()
+
+    if logger is None:
+        return
+
+    if not logger._table_open:
+        raise ValueError("log_divider() requires an open table")
+
+    if not logger._table_enabled:
+        return
+
+    logger.entries.append({
+        "type": "divider",
+    })
 
 
 def log_value(*args, level=1):

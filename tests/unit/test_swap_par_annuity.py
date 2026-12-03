@@ -12,10 +12,12 @@ from financepy.utils.global_types import SwapTypes
 
 def _swap(cls, leg_type, coupon):
     return cls(Date(2, 1, 2026), Date(2, 1, 2028), leg_type, coupon,
-               FrequencyTypes.ANNUAL, DayCountTypes.ACT_365F,
+               FrequencyTypes.ANNUAL,
+               DayCountTypes.ACT_365F,
                float_freq_type=FrequencyTypes.ANNUAL,
                float_dc_type=DayCountTypes.ACT_365F,
-               cal_type=CalendarTypes.NONE, bd_type=BusDayAdjustTypes.NONE)
+               calendar_type=CalendarTypes.NONE,
+               bus_day_adjust_type=BusDayAdjustTypes.NONE)
 
 
 @pytest.mark.parametrize("cls", [IborSwap, OIS])

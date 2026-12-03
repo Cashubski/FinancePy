@@ -23,8 +23,8 @@ class InterpTypes(Enum):
     LINEAR_ZERO_RATES = 3
     LINEAR_ONFWD_RATES = 4
     FINCUBIC_ZERO_RATES = 5
-    NATCUBIC_LOG_DISCOUNT = 6
-    NATCUBIC_ZERO_RATES = 7
+    NATCUBIC_ZERO_RATES = 6
+    NATCUBIC_LOG_DISCOUNT = 7
     PCHIP_ZERO_RATES = 8
     PCHIP_LOG_DISCOUNT = 9
     TENSION_ZERO_RATES = 10
@@ -180,40 +180,6 @@ def _uinterpolate(t: float, times: np.ndarray, dfs: np.ndarray, method: int) -> 
 
         return df
 
-    # Removed this method as it is not doing exactly what it claims
-    # if method == InterpTypes.LINEAR_FWD_RATES.value:
-    #     if i == 1:
-    #         y = t * (-np.log(dfs[1] + 1.0e-10)) / (times[1] + 1.0e-10)
-    #         return np.exp(-y)
-    #     if i < n:
-    #         f1 = -np.log(dfs[i - 1] / dfs[i - 2]) / (times[i - 1] - times[i - 2])
-    #         f2 = -np.log(dfs[i] / dfs[i - 1]) / (times[i] - times[i - 1])
-    #         dt = times[i] - times[i - 1]
-    #         f = ((times[i] - t) * f1 + (t - times[i - 1]) * f2) / dt
-    #         return dfs[i - 1] * np.exp(-f * (t - times[i - 1]))
-    #     f = -np.log(dfs[n - 1] / dfs[n - 2]) / (times[n - 1] - times[n - 2])
-    #     return dfs[n - 1] * np.exp(-f * (t - times[n - 1]))
-
-    # if method == InterpTypes.LINEAR_AVG_FWD_RATES.value:
-    #     if i == 1:
-    #         y = t * (-np.log(dfs[1] + 1.0e-10)) / (times[1] + 1.0e-10)
-    #         return np.exp(-y)
-
-    #     if i < n:
-    #         f1 = -np.log(dfs[i - 1] / dfs[i - 2]) / (times[i - 1] - times[i - 2])
-    #         f2 = -np.log(dfs[i] / dfs[i - 1]) / (times[i] - times[i - 1])
-
-    #         dt_total = times[i] - times[i - 1]
-    #         dt = t - times[i - 1]
-
-    #         slope = (f2 - f1) / dt_total
-    #         integral = f1 * dt + 0.5 * slope * dt * dt
-
-    #         return dfs[i - 1] * np.exp(-integral)
-
-    #     f = -np.log(dfs[n - 1] / dfs[n - 2]) / (times[n - 1] - times[n - 2])
-    #     return dfs[n - 1] * np.exp(-f * (t - times[n - 1]))
-
     raise ValueError("Invalid fast interpolation scheme.")
 
 
@@ -226,7 +192,11 @@ def _uinterpolate(t: float, times: np.ndarray, dfs: np.ndarray, method: int) -> 
     fastmath=True,
     nogil=True,
 )
-def _vinterpolate(tvec: np.ndarray, times: np.ndarray, dfs: np.ndarray, method: int) -> np.ndarray:
+def _vinterpolate(tvec: np.ndarray,
+                  times: np.ndarray,
+                  dfs: np.ndarray,
+                  method: int) -> np.ndarray:
+
     out = np.empty(tvec.size, dtype=np.float64)
     for j in range(tvec.size):
         out[j] = _uinterpolate(tvec[j], times, dfs, method)
@@ -237,7 +207,9 @@ def _vinterpolate(tvec: np.ndarray, times: np.ndarray, dfs: np.ndarray, method: 
 
 
 @njit(cache=True, fastmath=True, nogil=True)
-def _build_linear_onf_curve(times: np.ndarray, dfs: np.ndarray):
+def _build_linear_onf_curve(times: np.ndarray,
+                            dfs: np.ndarray):
+
     tmp_t = np.empty(times.size + 1, dtype=np.float64)
     tmp_r = np.empty(times.size + 1, dtype=np.float64)
     count = 0
@@ -453,12 +425,15 @@ class Interpolator:
 
         if self._interp_type == InterpTypes.LINEAR_ONFWD_RATES:
             self._onf_times, self._onf_rates = _build_linear_onf_curve(times, dfs)
-            self._onf_integrals = _linear_onf_cumulative_integrals(self._onf_times, self._onf_rates)
+            self._onf_integrals = _linear_onf_cumulative_integrals(self._onf_times,
+                                                                   self._onf_rates)
             return
 
         if self._interp_type == InterpTypes.TENSION_ZERO_RATES:
             sigma = self._optional_interp_params.get("sigma", 1.0)
-            self._interp_fn = TensionSpline(times, _zero_rates_from_dfs(times, dfs), sigma=sigma)
+            self._interp_fn = TensionSpline(times,
+                                            _zero_rates_from_dfs(times, dfs),
+                                            sigma=sigma)
             return
 
         raise FinError(f"Unknown interpolation type {self._interp_type}")

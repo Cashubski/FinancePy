@@ -35,7 +35,7 @@ def test_smooth_fit_simple(interp_type):
     depos = []
     spot_days = 2
     settle_dt = value_dt.add_weekdays(spot_days)
-    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, cal_type=cal)
+    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, calendar_type=cal)
     depos.append(depo)
 
     fra_dcc_type = DayCountTypes.ACT_360
@@ -45,7 +45,7 @@ def test_smooth_fit_simple(interp_type):
         "3M",
         4.20 / 100.0,
         fra_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     fras.append(fra)
 
@@ -61,7 +61,7 @@ def test_smooth_fit_simple(interp_type):
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -71,7 +71,7 @@ def test_smooth_fit_simple(interp_type):
         4.30 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
 
@@ -117,7 +117,7 @@ def test_smooth_fit(interp_type):
     depos = []
     spot_days = 2
     settle_dt = value_dt.add_weekdays(spot_days)
-    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, cal_type=cal)
+    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, calendar_type=cal)
     depos.append(depo)
 
     fra_dcc_type = DayCountTypes.ACT_360
@@ -127,7 +127,7 @@ def test_smooth_fit(interp_type):
         "3M",
         4.20 / 100.0,
         fra_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     fras.append(fra)
 
@@ -143,7 +143,7 @@ def test_smooth_fit(interp_type):
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -153,7 +153,7 @@ def test_smooth_fit(interp_type):
         4.30 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -163,7 +163,7 @@ def test_smooth_fit(interp_type):
         4.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -173,7 +173,7 @@ def test_smooth_fit(interp_type):
         5.40 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -183,7 +183,7 @@ def test_smooth_fit(interp_type):
         5.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -193,7 +193,7 @@ def test_smooth_fit(interp_type):
         6.00 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -203,7 +203,7 @@ def test_smooth_fit(interp_type):
         6.10 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -213,7 +213,7 @@ def test_smooth_fit(interp_type):
         5.90 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -223,7 +223,7 @@ def test_smooth_fit(interp_type):
         5.60 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -233,7 +233,7 @@ def test_smooth_fit(interp_type):
         5.55 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
 

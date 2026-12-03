@@ -54,9 +54,9 @@ class EquityCliquetOption(EquityOption):
         local_cap: Union[float, None] = None,
         global_floor: Union[float, None] = None,
         global_cap: Union[float, None] = None,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ) -> None:
         """Create the EquityCliquetOption by passing in the start date
         and the end date and whether it is a call or a put. Optional local and
@@ -81,9 +81,9 @@ class EquityCliquetOption(EquityOption):
         self.local_cap = local_cap
         self.global_floor = global_floor
         self.global_cap = global_cap
-        self.cal_type = cal_type
-        self.bd_type = bd_type
-        self.dg_type = dg_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
 
         self._validate()
 
@@ -95,9 +95,9 @@ class EquityCliquetOption(EquityOption):
             self.start_dt,
             self.final_expiry_dt,
             self.freq_type,
-            self.cal_type,
-            self.bd_type,
-            self.dg_type,
+            self.calendar_type,
+            self.bus_day_adjust_type,
+            self.date_gen_rule_type,
         ).generate()
 
     ###########################################################################
@@ -628,9 +628,9 @@ class EquityCliquetOption(EquityOption):
             s += label_to_string("GLOBAL FLOOR", self.global_floor)
         if self.global_cap is not None:
             s += label_to_string("GLOBAL CAP", self.global_cap)
-        s += label_to_string("CALENDAR TYPE", self.cal_type)
-        s += label_to_string("BUS DAY RULE", self.bd_type)
-        s += label_to_string("DATE GEN RULE", self.dg_type, "")
+        s += label_to_string("CALENDAR TYPE", self.calendar_type)
+        s += label_to_string("BUS DAY RULE", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self.date_gen_rule_type, "")
         return s
 
     ###########################################################################

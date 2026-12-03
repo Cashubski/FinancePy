@@ -85,7 +85,7 @@ def test_hw_swaption_respects_off_knot_discounts(interp_type, sigma, a):
     for side, expected in [(SwapTypes.RECEIVE, call), (SwapTypes.PAY, put)]:
         product = IborSwaption(
             VALUE_DT, dates[0], dates[-1], side, rate, FrequencyTypes.ANNUAL,
-            DayCountTypes.ACT_365F, notional=NOTIONAL, cal_type=CalendarTypes.NONE,
+            DayCountTypes.ACT_365F, notional=NOTIONAL, calendar_type=CalendarTypes.NONE,
         )
         assert product.value(VALUE_DT, curve, model) == pytest.approx(
             NOTIONAL * expected, abs=1.0
@@ -105,7 +105,7 @@ def test_hw_caplet_respects_off_knot_discounts(interp_type, sigma, a):
     for side, expected in [(CapFloorTypes.CAP, put), (CapFloorTypes.FLOOR, call)]:
         cap_floor = IborCapFloor(
             start, end, side, rate, accrual_dc_type=DayCountTypes.ACT_365F,
-            notional=NOTIONAL, cal_type=CalendarTypes.NONE,
+            notional=NOTIONAL, calendar_type=CalendarTypes.NONE,
         )
         assert cap_floor.value(VALUE_DT, curve, model) == pytest.approx(
             NOTIONAL * scale * expected, abs=0.15

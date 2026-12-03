@@ -9,7 +9,7 @@ from financepy.utils.date import Date
 
 
 freq_type = FrequencyTypes.SEMI_ANNUAL
-dg_type = DateGenRuleTypes.BACKWARD
+date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
 ########################################################################################
 
@@ -19,11 +19,11 @@ def test_date_adjust_no_adj():
     start_dt = Date(28, 2, 2008)
     end_dt = Date(28, 2, 2011)
 
-    cal_type = CalendarTypes.NONE
-    bd_type = BusDayAdjustTypes.FOLLOWING
+    calendar_type = CalendarTypes.NONE
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
 
     schedule = Schedule(
-        start_dt, end_dt, freq_type, cal_type, bd_type, dg_type
+        start_dt, end_dt, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type
     )
 
     assert schedule.adjusted_dts == [
@@ -44,11 +44,11 @@ def test_date_adjust_noweekend_following():
     start_dt = Date(28, 2, 2008)
     end_dt = Date(28, 2, 2011)
 
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
 
     schedule = Schedule(
-        start_dt, end_dt, freq_type, cal_type, bd_type, dg_type
+        start_dt, end_dt, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type
     )
 
     assert schedule.adjusted_dts == [
@@ -69,11 +69,11 @@ def test_date_adjust_noweekend_modfollowing():
     start_dt = Date(28, 2, 2008)
     end_dt = Date(28, 2, 2011)
 
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
 
     schedule = Schedule(
-        start_dt, end_dt, freq_type, cal_type, bd_type, dg_type
+        start_dt, end_dt, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type
     )
 
     assert schedule.adjusted_dts == [
@@ -94,11 +94,11 @@ def test_date_adjust_noweekend_usholidays_modfollowing():
     start_dt = Date(4, 7, 2008)
     end_dt = Date(4, 7, 2011)
 
-    cal_type = CalendarTypes.UNITED_STATES
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    calendar_type = CalendarTypes.UNITED_STATES
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
 
     schedule = Schedule(
-        start_dt, end_dt, freq_type, cal_type, bd_type, dg_type
+        start_dt, end_dt, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type
     )
 
     assert schedule.adjusted_dts == [

@@ -100,6 +100,16 @@ def _g(oas, *args):
 ###############################################################################
 
 
+def _check_not_maturity(bond, settle_dt, measure):
+    """On the maturity date the final flows are paid at once, so the price does
+    not depend on a yield or spread and there is none to solve for."""
+    if settle_dt == bond.maturity_dt:
+        raise FinError(f"Cannot calculate the {measure} on the maturity date")
+
+
+###############################################################################
+
+
 def _validate_yield(ytm):
 
     ytms = []
@@ -156,9 +166,9 @@ class Bond:
         freq_type: FrequencyTypes,
         accrual_dc_type: DayCountTypes,
         ex_div_days: int = 0,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type=BusDayAdjustTypes.FOLLOWING,
-        dg_type=DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type=BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type=DateGenRuleTypes.BACKWARD,
         cpn_type=CouponType.FIXED,
     ) -> None:
         """Create Bond object by providing the issue date, maturity Date,
@@ -200,14 +210,14 @@ class Bond:
         self.ex_div_days = ex_div_days
 
         self.par = 100.0  # This is how price is quoted and amount at maturity
-        self.cal_type = cal_type
+        self.calendar_type = calendar_type
 
         self.cpn_dts = []  # can be holidays or weekend
         self.payment_dts = []  # Actual pay dts are adjusted to bus days
         self.flow_amounts = []
 
-        self.bd_type = bd_type
-        self.dg_type = dg_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
 
         self._calculate_cpn_dts()
         self._calculate_payment_dts()
@@ -231,16 +241,16 @@ class Bond:
         """
 
         # This should only be called once from init
-        # bd_type = BusDayAdjustTypes.FOLLOWING
-        # dg_type = DateGenRuleTypes.BACKWARD
+        # bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+        # date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
         self.cpn_dts = Schedule(
             self.issue_dt,
             self.maturity_dt,
             self.freq_type,
             CalendarTypes.NONE,
-            self.bd_type,
-            self.dg_type,
+            self.bus_day_adjust_type,
+            self.date_gen_rule_type,
             end_of_month=self.end_of_month,
         ).generate()
 
@@ -255,7 +265,7 @@ class Bond:
 
         # dts are adjusted forward to the next business day
         bus_day_adj_type = BusDayAdjustTypes.FOLLOWING
-        calendar = Calendar(self.cal_type)
+        calendar = Calendar(self.calendar_type)
 
         # Expect at least an issue date and a maturity date - if not - problem
         if len(self.cpn_dts) < 2:
@@ -613,12 +623,14 @@ class Bond:
         accrued_settle = self.accrued_interest(settle_dt)
         accrued_forward = self.accrued_interest(forward_dt)
 
+        # The seller keeps the coupons that the settlement price includes and the
+        # forward price does not. One kept in an ex-dividend period is paid after
+        # the forward date, so its time to the forward date is negative
         fv_cpns = 0.0
-        for dt, amt in zip(self.payment_dts[1:], self.flow_amounts[1:]):
-            if settle_dt < dt <= forward_dt:
-                t_cpn_to_forward, _, _ = repo_dc.year_frac(dt, forward_dt)
-                g_cpn = 1.0 + repo_rate * t_cpn_to_forward
-                fv_cpns += amt * self.par * g_cpn
+        for pmt_dt, amt in self._cpns_held(settle_dt, forward_dt):
+            t_cpn_to_forward, _, _ = repo_dc.year_frac(pmt_dt, forward_dt)
+            g_cpn = 1.0 + repo_rate * t_cpn_to_forward
+            fv_cpns += amt * self.par * g_cpn
 
         dirty_price = clean_price + accrued_settle
         g = 1.0 + repo_rate * t_fwd
@@ -1163,7 +1175,7 @@ class Bond:
 
         # 2. Ex-dividend logic
         self._calc_pcd_ncd(settle_dt)
-        cal = Calendar(self.cal_type)
+        cal = Calendar(self.calendar_type)
         self.ex_div_dt = cal.add_business_days(self._ncd, -self.ex_div_days)
 
         px_pv = 0.0
@@ -1177,8 +1189,8 @@ class Bond:
             cpn_dt = self.cpn_dts[i]
             pmt_dt = self.payment_dts[i]
 
-            # Only consider flows where the coupon date is in the future
-            if cpn_dt > settle_dt:
+            # Only consider flows that the buyer is owed
+            if self._is_owed(cpn_dt, settle_dt):
 
                 # Check for ex-dividend status on the next immediate coupon
                 # This is only relevant for the first future coupon encountered
@@ -1222,6 +1234,8 @@ class Bond:
 
         if settle_dt < self.issue_dt:
             raise FinError("Settlement date falls before issue date")
+
+        _check_not_maturity(self, settle_dt, "yield to maturity")
 
         clean_prices = _vectorise_price(clean_price)
 
@@ -1276,7 +1290,7 @@ class Bond:
 
         num_flows = len(self.cpn_dts)
 
-        if num_flows == 0:
+        if num_flows < 2:
             raise FinError("Accrued interest - not enough flow dts.")
 
         for i_flow in range(1, num_flows):
@@ -1284,7 +1298,25 @@ class Bond:
             if self.cpn_dts[i_flow] > settle_dt:
                 self._pcd = self.cpn_dts[i_flow - 1]
                 self._ncd = self.cpn_dts[i_flow]
-                break
+                return
+
+        if settle_dt > self.maturity_dt:
+            raise FinError("Settlement date falls after maturity date")
+
+        # On the maturity date the buyer receives the principal, and the final
+        # coupon unless the bond is ex-dividend (see dirty_price_from_ytm), so
+        # use the final coupon period
+        self._pcd = self.cpn_dts[-2]
+        self._ncd = self.cpn_dts[-1]
+
+    ###########################################################################
+
+    def _is_owed(self, cpn_dt: Date, settle_dt: Date):
+        """Whether the buyer is owed the flow of coupon date cpn_dt. A coupon
+        paid on the settlement date goes to the seller, except on the maturity
+        date, when the final flows are still owed, as in dirty_price_from_ytm."""
+
+        return cpn_dt > settle_dt or cpn_dt == settle_dt == self.maturity_dt
 
     ###########################################################################
 
@@ -1305,7 +1337,7 @@ class Bond:
         self._calc_pcd_ncd(settle_dt)
 
         dc = DayCount(self.accrual_dc_type)
-        cal = Calendar(self.cal_type)
+        cal = Calendar(self.calendar_type)
 
         # Calculation of the ex-dividend date
         self.ex_div_dt = cal.add_business_days(self._ncd, -1 * self.ex_div_days)
@@ -1349,15 +1381,19 @@ class Bond:
         accrued_amount = self.accrued_int * self.par
         bond_price = clean_price + accrued_amount
 
-        # Calculate the price of the bond discounted on the Ibor curve
+        # Calculate the price of the bond discounted on the Ibor curve, with
+        # the flows of dirty_price_from_discount_curve: the coupons the buyer
+        # is owed, without the next one when the bond settles ex-dividend
         pv_ibor = 0.0
         prev_dt = self._pcd
 
-        for dt in self.payment_dts[1:]:
-            # coupons paid on a settlement date are paid to the seller
-            if dt > settle_dt:
-                df = discount_curve.df(dt)
-                pv_ibor += df * self.cpn / self.freq
+        for cpn_dt, pmt_dt in zip(self.cpn_dts[1:], self.payment_dts[1:]):
+            if not self._is_owed(cpn_dt, settle_dt):
+                continue
+            if cpn_dt == self._ncd and settle_dt > self.ex_div_dt:
+                continue
+            df = discount_curve.df(pmt_dt)
+            pv_ibor += df * self.cpn / self.freq
 
         pv_ibor += discount_curve.df(self.payment_dts[-1])
 
@@ -1397,6 +1433,7 @@ class Bond:
         """Calculate the z-spread of the bond. The discount curve
         is a Ibor curve that is passed in."""
         check_curve_dt(settle_dt, discount_curve)
+        _check_not_maturity(self, settle_dt, "z-spread")
 
         self.accrued_int = self.accrued_interest(settle_dt, 1.0)
         accrued_amount = self.accrued_int * self.par
@@ -1475,7 +1512,7 @@ class Bond:
             pmt_dt = self.payment_dts[i]
             cpn_dt = self.cpn_dts[i]  # Use coupon date for ownership logic
 
-            if cpn_dt > settle_dt:
+            if self._is_owed(cpn_dt, settle_dt):
 
                 t = times_from_dates(settle_dt, pmt_dt, curve_dc_type)
                 t = np.maximum(t, G_SMALL)
@@ -1514,6 +1551,7 @@ class Bond:
         and the discount relative to which the spread is to be computed."""
 
         check_curve_dt(settle_dt, discount_curve)
+        _check_not_maturity(self, settle_dt, "OAS")
 
         if isinstance(clean_price, float) or isinstance(clean_price, np.float64):
             clean_prices = np.array([clean_price])
@@ -1591,7 +1629,7 @@ class Bond:
             pmt_dt = self.payment_dts[i]
             cpn_dt = self.cpn_dts[i]
 
-            if cpn_dt > settle_dt:
+            if self._is_owed(cpn_dt, settle_dt):
                 df = discount_curve.df(pmt_dt)
                 q = survival_curve.survival_prob(pmt_dt)
 
@@ -1649,6 +1687,36 @@ class Bond:
 
     ###########################################################################
 
+    def _cpns_held(self, begin_dt: Date, end_dt: Date):
+        """Return the (payment date, amount per unit of par) of the coupons that a
+        holder from begin_dt to end_dt receives. As in the dirty prices, a
+        settlement on or after a coupon date, or after its ex-dividend date,
+        leaves that coupon to the seller. So the holder receives the coupons the
+        begin price includes and the end price does not. On the maturity date
+        the end price includes the final coupon unless the bond is ex-dividend."""
+
+        cal = Calendar(self.calendar_type)
+
+        def is_entitled(settle_dt, cpn_dt, ex_div_dt):
+            return settle_dt < cpn_dt and settle_dt <= ex_div_dt
+
+        held = []
+        flows = zip(self.cpn_dts[1:], self.payment_dts[1:], self.flow_amounts[1:])
+
+        for cpn_dt, pmt_dt, flow in flows:
+            ex_div_dt = cal.add_business_days(cpn_dt, -self.ex_div_days)
+            in_end_price = end_dt == self.maturity_dt == cpn_dt and end_dt <= ex_div_dt
+            if (
+                is_entitled(begin_dt, cpn_dt, ex_div_dt)
+                and not is_entitled(end_dt, cpn_dt, ex_div_dt)
+                and not in_end_price
+            ):
+                held.append((pmt_dt, flow))
+
+        return held
+
+    ###########################################################################
+
     def calc_ror(
         self,
         begin_dt: Date,
@@ -1667,11 +1735,8 @@ class Bond:
         """
         buy_price = self.dirty_price_from_ytm(begin_dt, begin_ytm, convention)
         sell_price = self.dirty_price_from_ytm(end_dt, end_ytm, convention)
-        dts_cfs = zip(self.payment_dts, self.flow_amounts)
 
-        # The coupon or par payments on buying date belong to the buyer. The
-        # coupon or par payments on selling date are given to the new buyer.
-        dts_cfs = [(d, c * self.par) for (d, c) in dts_cfs if (d >= begin_dt) and (d < end_dt)]
+        dts_cfs = [(pmt_dt, flow * self.par) for pmt_dt, flow in self._cpns_held(begin_dt, end_dt)]
 
         dts_cfs.append((begin_dt, -buy_price))
         dts_cfs.append((end_dt, sell_price))
@@ -1707,9 +1772,9 @@ class Bond:
         s += label_to_string("FREQUENCY", self.freq_type)
         s += label_to_string("DAY COUNT", self.accrual_dc_type)
         s += label_to_string("EX-DIVIDEND DAYS", self.ex_div_days)
-        s += label_to_string("CALENDAR TYPE", self.cal_type)
-        s += label_to_string("BUS DAYS ADJUST", self.bd_type)
-        s += label_to_string("DATE GEN RULE", self.dg_type)
+        s += label_to_string("CALENDAR TYPE", self.calendar_type)
+        s += label_to_string("BUS DAYS ADJUST", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self.date_gen_rule_type)
         s += label_to_string("COUPON TYPE", self.cpn_type, "")
 
         return s

@@ -48,7 +48,7 @@ def test_zero_rate_time_containers(container, frequency):
 @pytest.mark.parametrize("container", [list, tuple, np.asarray])
 def test_zero_rate_negative_time_containers(container):
     curve = FlatDiscountCurve(Date(11, 11, 2026), 0.03)
-    with pytest.raises(FinError, match="Times to maturity cannot be negative"):
+    with pytest.raises(FinError, match="Times to maturity cannot be zero or negative"):
         curve.zero_rate_cc_t(container([1.0, -1.0]))
 
 

@@ -4,12 +4,11 @@
 
 from math import exp, log, sqrt
 import numpy as np
-from scipy.special import log_ndtr
 
 
 from ...utils.math import normcdf
-from ...utils.global_vars import G_SMALL
 from ...utils.error import FinError
+from ...models.bs_lookback_option import lookback_reflection_term
 from ...models.gbm_process_simulator import get_paths_times
 from ...utils.helpers import check_argument_types
 from ...utils.date import Date
@@ -94,15 +93,7 @@ class FXFixedLookbackOption:
                 return df * max(k - running_min, 0.0)
             raise FinError("Unknown lookback option type:" + str(self.opt_type))
 
-        # There is a risk of an overflow in the limit of q=r which
-        # we remove by adjusting the value of the dividend
-        if abs(r_d - r_f) < G_SMALL:
-            r_f = r_d + G_SMALL
-
         b = r_d - r_f
-        u = v * v / 2.0 / b
-        w = 2.0 * b / v / v
-        expbt = exp(b * t_exp)
 
         # Taken from Hull Page 536 (6th edition) and Haug Page 143
         if self.opt_type == OptionTypes.EUROPEAN_CALL:
@@ -110,55 +101,28 @@ class FXFixedLookbackOption:
             if k > s_max:
                 d1 = (log(s0 / k) + (b + v * v / 2.0) * t_exp) / v / sqrt(t_exp)
                 d2 = d1 - v * sqrt(t_exp)
-
-                if s0 == k:
-                    term = -normcdf(d1 - 2.0 * b * sqrt(t_exp) / v) + expbt * normcdf(d1)
-                else:
-                    # the power and the probability are combined in log space as either can over- or underflow
-                    log_term = -w * np.log(s0 / k) + log_ndtr(d1 - 2.0 * b * sqrt(t_exp) / v)
-                    term = -np.exp(log_term) + expbt * normcdf(d1)
-
-                v = s0 * dq * normcdf(d1) - k * df * normcdf(d2) + s0 * df * u * term
+                term = lookback_reflection_term(log(s0 / k), d1, b, v, t_exp, 1.0)
+                v = s0 * dq * normcdf(d1) - k * df * normcdf(d2) + s0 * df * term
 
             else:
                 e1 = (log(s0 / s_max) + (b + v * v / 2.0) * t_exp) / v / sqrt(t_exp)
                 e2 = e1 - v * sqrt(t_exp)
-
-                if s0 == s_max:
-                    term = -normcdf(e1 - 2.0 * b * sqrt(t_exp) / v) + expbt * normcdf(e1)
-                else:
-                    # the power and the probability are combined in log space as either can over- or underflow
-                    log_term = -w * np.log(s0 / s_max) + log_ndtr(e1 - 2.0 * b * sqrt(t_exp) / v)
-                    term = -np.exp(log_term) + expbt * normcdf(e1)
-
-                v = df * (s_max - k) + s0 * dq * normcdf(e1) - s_max * df * normcdf(e2) + s0 * df * u * term
+                term = lookback_reflection_term(log(s0 / s_max), e1, b, v, t_exp, 1.0)
+                v = df * (s_max - k) + s0 * dq * normcdf(e1) - s_max * df * normcdf(e2) + s0 * df * term
 
         elif self.opt_type == OptionTypes.EUROPEAN_PUT:
 
             if k >= s_min:
                 f1 = (log(s0 / s_min) + (b + v * v / 2.0) * t_exp) / v / sqrt(t_exp)
                 f2 = f1 - v * sqrt(t_exp)
-
-                if s0 == s_min:
-                    term = normcdf(-f1 + 2.0 * b * sqrt(t_exp) / v) - expbt * normcdf(-f1)
-                else:
-                    # the power and the probability are combined in log space as either can over- or underflow
-                    log_term = -w * np.log(s0 / s_min) + log_ndtr(-f1 + 2.0 * b * sqrt(t_exp) / v)
-                    term = np.exp(log_term) - expbt * normcdf(-f1)
-
-                v = df * (k - s_min) - s0 * dq * normcdf(-f1) + s_min * df * normcdf(-f2) + s0 * df * u * term
+                term = lookback_reflection_term(log(s0 / s_min), f1, b, v, t_exp, -1.0)
+                v = df * (k - s_min) - s0 * dq * normcdf(-f1) + s_min * df * normcdf(-f2) + s0 * df * term
 
             else:
                 d1 = (log(s0 / k) + (b + v * v / 2) * t_exp) / v / sqrt(t_exp)
                 d2 = d1 - v * sqrt(t_exp)
-                if s0 == k:
-                    term = normcdf(-d1 + 2.0 * b * sqrt(t_exp) / v) - expbt * normcdf(-d1)
-                else:
-                    # the power and the probability are combined in log space as either can over- or underflow
-                    log_term = -w * np.log(s0 / k) + log_ndtr(-d1 + 2.0 * b * sqrt(t_exp) / v)
-                    term = np.exp(log_term) - expbt * normcdf(-d1)
-
-                v = k * df * normcdf(-d2) - s0 * dq * normcdf(-d1) + s0 * df * u * term
+                term = lookback_reflection_term(log(s0 / k), d1, b, v, t_exp, -1.0)
+                v = k * df * normcdf(-d2) - s0 * dq * normcdf(-d1) + s0 * df * term
 
         else:
             raise FinError("Unknown lookback option type:" + str(self.opt_type))

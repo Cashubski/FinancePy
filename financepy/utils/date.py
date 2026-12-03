@@ -182,12 +182,15 @@ def vectorisation_helper(func):
         # Fast path: a plain Date is never iterable, so skip the ABC check
         if type(other) is Date:
             return func(self_, other)
-        if isinstance(other, Iterable):
+        # Strings and bytes are iterable but are not vectors of dates, and
+        # for any other unsupported type the rich comparison protocol
+        # requires NotImplemented so that Python can fall back gracefully.
+        if isinstance(other, Iterable) and not isinstance(other, (str, bytes)):
             # Store the type of other, then cast the output to be the same type
             output_type = type(other)
             f = partial(func, self_)
             return output_type(map(f, other))
-        return func(self_, other)
+        return NotImplemented
 
     return wrapper
 
@@ -601,6 +604,118 @@ class Date:
 
     ####################################################################################
 
+    def add_business_days(self, num_days: int, calendar_type) -> Date:
+        """Advance by business days using the specified calendar.
+
+        Weekends and market holidays are excluded.
+        Negative offsets move backwards.
+        """
+        from .calendar import Calendar, CalendarTypes
+
+        if not isinstance(num_days, int):
+            raise FinError("num_days must be an integer")
+
+        if calendar_type is None:
+            calendar_type = CalendarTypes.WEEKEND
+
+        if not isinstance(num_days, int):
+            raise FinError("num_days must be an integer")
+
+        calendar = Calendar(calendar_type)
+        return calendar.add_business_days(self, num_days)
+
+    ####################################################################################
+
+    def add_weeks_business(
+        self,
+        num_weeks: int,
+        calendar_type=None,
+        bus_day_adjust=None,
+    ) -> Date:
+        """Add calendar weeks, then adjust to a business day."""
+
+        if not isinstance(num_weeks, int):
+            raise FinError("num_weeks must be an integer")
+
+        from .calendar import (
+            Calendar,
+            CalendarTypes,
+            BusDayAdjustTypes,
+        )
+
+        if calendar_type is None:
+            calendar_type = CalendarTypes.WEEKEND
+
+        if bus_day_adjust is None:
+            bus_day_adjust = BusDayAdjustTypes.MODIFIED_FOLLOWING
+
+        dt = self.add_days(7 * num_weeks)
+        calendar = Calendar(calendar_type)
+
+        return calendar.adjust(dt, bus_day_adjust)
+
+    ####################################################################################
+
+    def add_months_business(
+        self,
+        num_months: int,
+        calendar_type=None,
+        bus_day_adjust=None,
+    ) -> Date:
+        """Add months and adjust using the specified calendar to end on business day."""
+
+        if not isinstance(num_months, int):
+            raise FinError("num_months must be an integer")
+
+        from .calendar import (
+            Calendar,
+            CalendarTypes,
+            BusDayAdjustTypes,
+        )
+
+        if calendar_type is None:
+            calendar_type = CalendarTypes.WEEKEND
+
+        if bus_day_adjust is None:
+            bus_day_adjust = BusDayAdjustTypes.MODIFIED_FOLLOWING
+
+        dt = self.add_months(num_months)
+        calendar = Calendar(calendar_type)
+
+        return calendar.adjust(dt, bus_day_adjust)
+
+    ####################################################################################
+
+    def add_years_business(
+        self,
+        num_years: int,
+        calendar_type=None,
+        bus_day_adjust=None,
+    ) -> Date:
+        """Add calendar years, then adjust to a business day."""
+
+        if not isinstance(num_years, int):
+            raise FinError("num_years must be an integer")
+
+        from .calendar import (
+            Calendar,
+            CalendarTypes,
+            BusDayAdjustTypes,
+        )
+
+        if calendar_type is None:
+            calendar_type = CalendarTypes.WEEKEND
+
+        if bus_day_adjust is None:
+            bus_day_adjust = BusDayAdjustTypes.MODIFIED_FOLLOWING
+
+        dt = self.add_months(12 * num_years)
+        calendar = Calendar(calendar_type)
+
+        return calendar.adjust(dt, bus_day_adjust)
+
+    ####################################################################################
+
     @overload
     def add_months(self, mm: int) -> Date: ...
 
@@ -617,7 +732,7 @@ class Date:
 
         scalar_flag = False
 
-        if isinstance(mm, (int, float)):
+        if isinstance(mm, (int, float, np.integer, np.floating)):
             mm_vector = [mm]
             scalar_flag = True
         else:
@@ -680,7 +795,7 @@ class Date:
         num_years = 1
         scalar_flag = False
 
-        if isinstance(yy, int) or isinstance(yy, float):
+        if isinstance(yy, (int, float, np.integer, np.floating)):
             yy_vector = [yy]
             scalar_flag = True
         else:

@@ -46,9 +46,9 @@ class IborBasisSwap:
         leg_2_dc_type: DayCountTypes = DayCountTypes.THIRTY_E_360,
         leg_2_spread: float = 0.0,
         notional: float = ONE_MILLION,
-        cal_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ) -> None:
         """Create a Ibor basis swap contract giving the contract start
         date, its maturity, frequency and day counts on the two floating
@@ -66,8 +66,8 @@ class IborBasisSwap:
         else:
             self.termination_dt = effective_dt.add_tenor(term_dt_or_tenor)
 
-        calendar = Calendar(cal_type)
-        self.maturity_dt = calendar.adjust(self.termination_dt, bd_type)
+        calendar = Calendar(calendar_type)
+        self.maturity_dt = calendar.adjust(self.termination_dt, bus_day_adjust_type)
 
         if effective_dt > self.maturity_dt:
             raise FinError("Start date after maturity date")
@@ -89,9 +89,9 @@ class IborBasisSwap:
             notional,
             principal,
             payment_lag,
-            cal_type,
-            bd_type,
-            dg_type,
+            calendar_type,
+            bus_day_adjust_type,
+            date_gen_rule_type,
         )
 
         self.float_leg_2 = SwapFloatLeg(
@@ -104,9 +104,9 @@ class IborBasisSwap:
             notional,
             principal,
             payment_lag,
-            cal_type,
-            bd_type,
-            dg_type,
+            calendar_type,
+            bus_day_adjust_type,
+            date_gen_rule_type,
         )
 
     ###########################################################################

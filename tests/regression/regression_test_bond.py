@@ -536,7 +536,7 @@ def test_bond_payment_dates():
         coupon=cpn,
         freq_type=FrequencyTypes.ANNUAL,
         accrual_dc_type=DayCountTypes.ACT_ACT_ISDA,
-        cal_type=CalendarTypes.UNITED_STATES,
+        calendar_type=CalendarTypes.UNITED_STATES,
     )
 
     settle_dt = issue_dt.add_months(3)

@@ -1,6 +1,7 @@
 import os
 import pandas as pd
 import matplotlib.pyplot as plt
+import pytest
 
 from financepy.utils.global_vars import G_PERCENT
 from financepy.utils.calendar import CalendarTypes
@@ -110,6 +111,38 @@ def _test_z_spread_for_curve(base_curve: DiscountCurve):
 
 
 ########################################################################################
+
+@pytest.mark.parametrize(
+    "settle_dt",
+    [
+        Date(26, 8, 2026),  # the last day with the 7 Sep 2026 coupon
+        Date(27, 8, 2026),  # ex-dividend
+        Date(4, 9, 2026),  # ex-dividend
+        Date(7, 9, 2026),  # coupon date
+        Date(7, 3, 2026),  # coupon date on a Saturday, paid on Monday 9 Mar
+    ],
+)
+def test_asset_swap_spread_is_zero_at_the_curve_price(settle_dt):
+    # A bond priced off the curve of the asset swap has a spread of zero, also when
+    # it settles ex-dividend. The coupons go ex seven UK business days before the
+    # coupon date, so the 7 Sep 2026 coupon goes ex on 26 Aug 2026.
+    bond = Bond(
+        Date(7, 3, 2020),
+        Date(7, 3, 2035),
+        0.04,
+        FrequencyTypes.SEMI_ANNUAL,
+        DayCountTypes.ACT_ACT_ICMA,
+        ex_div_days=7,
+        calendar_type=CalendarTypes.UNITED_KINGDOM,
+    )
+    curve = FlatDiscountCurve(settle_dt, 0.04)
+    dirty_price = bond.dirty_price_from_discount_curve(settle_dt, curve)
+    clean_price = dirty_price - bond.accrued_interest(settle_dt)
+
+    asw = bond.asset_swap_spread(settle_dt, clean_price, curve)
+
+    assert asw == pytest.approx(0.0, abs=1e-12)
+
 
 ########################################################################################
 

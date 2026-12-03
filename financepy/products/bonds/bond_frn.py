@@ -52,7 +52,7 @@ class BondFRN:
         quoted_margin: float,  # Fixed spread paid on top of index
         freq_type: FrequencyTypes,
         accrual_dc_type: DayCountTypes,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
     ) -> None:
         """Create FinFloatingRateNote object given its maturity date, its
         quoted margin, coupon frequency, DAY COUNT TYPE. Face is the size of
@@ -66,7 +66,7 @@ class BondFRN:
         self.freq_type = freq_type
         self.accrual_dc_type = accrual_dc_type
         self.freq = annual_frequency(freq_type)
-        self.cal_type = cal_type
+        self.calendar_type = calendar_type
 
         self.settle_dt = Date(1, 1, 1900)
         self.accrued = None
@@ -90,16 +90,16 @@ class BondFRN:
 
         # This should only be called once from init
 
-        bd_type = BusDayAdjustTypes.NONE
-        dg_type = DateGenRuleTypes.BACKWARD
+        bus_day_adjust_type = BusDayAdjustTypes.NONE
+        date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
         self.cpn_dts = Schedule(
             self.issue_dt,
             self.maturity_dt,
             self.freq_type,
-            self.cal_type,
-            bd_type,
-            dg_type,
+            self.calendar_type,
+            bus_day_adjust_type,
+            date_gen_rule_type,
         ).generate()
 
     ###########################################################################

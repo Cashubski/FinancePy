@@ -61,13 +61,13 @@ def test_fin_schedule():
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     termination_dt_adjust = True
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
 
     dump_schedule("BACKWARD SEMI-ANNUAL FREQUENCY", schedule)
@@ -75,12 +75,12 @@ def test_fin_schedule():
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.QUARTERLY
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
 
     dump_schedule("BACKWARD QUARTERLY FREQUENCY", schedule)
@@ -88,12 +88,12 @@ def test_fin_schedule():
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.MONTHLY
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
 
     dump_schedule("BACKWARD MONTHLY FREQUENCY", schedule)
@@ -103,12 +103,12 @@ def test_fin_schedule():
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
 
     dump_schedule("FORWARD ANNUAL", schedule)
@@ -116,23 +116,23 @@ def test_fin_schedule():
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
-    schedule = Schedule(d1, d2, freq_type, cal_type, bd_type, dg_type)
+    schedule = Schedule(d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type)
 
     dump_schedule("FORWARD SEMI-ANNUAL", schedule)
 
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.MONTHLY
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
 
     dump_schedule("FORWARD MONTHLY", schedule)
@@ -142,12 +142,12 @@ def test_fin_schedule():
     d1 = Date(20, 8, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.QUARTERLY
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
     dump_schedule("BACKWARD GEN WITH SHORT END STUB", schedule)
 
@@ -156,12 +156,12 @@ def test_fin_schedule():
     d1 = Date(19, 9, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.QUARTERLY
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
 
     dump_schedule("BACKWARD GEN WITH VERY SHORT END STUB", schedule)
@@ -171,12 +171,12 @@ def test_fin_schedule():
     d1 = Date(20, 8, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
 
     dump_schedule("FORWARD GEN WITH END STUB", schedule)
@@ -184,24 +184,24 @@ def test_fin_schedule():
     d1 = Date(19, 9, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.QUARTERLY
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
 
-    schedule = Schedule(d1, d2, freq_type, cal_type, bd_type, dg_type)
+    schedule = Schedule(d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type)
 
     dump_schedule("FORWARD GEN WITH VERY SHORT END STUB", schedule)
 
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     termination_dt_adjust = True
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_dt_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_dt_adjust
     )
 
     dump_schedule("TERMINATION DATE ADJUSTED", schedule)
@@ -209,9 +209,9 @@ def test_fin_schedule():
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     termination_dt_adjust = True
     eom_flag = True
 
@@ -219,9 +219,9 @@ def test_fin_schedule():
         d1,
         d2,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         termination_dt_adjust,
         eom_flag,
     )
@@ -231,9 +231,9 @@ def test_fin_schedule():
     d1 = Date(30, 6, 2018)
     d2 = Date(30, 6, 2020)
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     termination_dt_adjust = True
     eom_flag = True
 
@@ -241,9 +241,9 @@ def test_fin_schedule():
         d1,
         d2,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         termination_dt_adjust,
         eom_flag,
     )
@@ -272,9 +272,9 @@ def test_fin_schedule_alignment(eom_flag):
     value_dt = Date(29, 3, 2005)
     eff_date = value_dt.add_tenor("2d")
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
-    cal_type = CalendarTypes.UNITED_STATES
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.UNITED_STATES
     adjust_termination_dt = False
 
     mat_date1 = eff_date.add_tenor("4Y")
@@ -283,10 +283,10 @@ def test_fin_schedule_alignment(eom_flag):
     #    print(mat_date1)
     #    print(mat_date2)
 
-    my_cal = Calendar(cal_type)
+    my_cal = Calendar(calendar_type)
 
-    adjusted_mat_date1 = my_cal.adjust(mat_date1, bd_type)
-    adjusted_mat_date2 = my_cal.adjust(mat_date2, bd_type)
+    adjusted_mat_date1 = my_cal.adjust(mat_date1, bus_day_adjust_type)
+    adjusted_mat_date2 = my_cal.adjust(mat_date2, bus_day_adjust_type)
 
     #    print(adjusted_mat_date1)
     #    print(adjusted_mat_date2)
@@ -295,9 +295,9 @@ def test_fin_schedule_alignment(eom_flag):
         eff_date,
         adjusted_mat_date1,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -308,9 +308,9 @@ def test_fin_schedule_alignment(eom_flag):
         eff_date,
         adjusted_mat_date2,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -337,9 +337,9 @@ def test_fin_schedule_alignment_leap_year_eom():
     value_dt = Date(26, 2, 2006)
     eff_date = value_dt.add_tenor("2D")
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
-    cal_type = CalendarTypes.UNITED_STATES
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.UNITED_STATES
     adjust_termination_dt = True
 
     mat_date1 = eff_date.add_tenor("4Y")
@@ -350,9 +350,9 @@ def test_fin_schedule_alignment_leap_year_eom():
         eff_date,
         mat_date1,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -361,9 +361,9 @@ def test_fin_schedule_alignment_leap_year_eom():
         eff_date,
         mat_date2,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -382,8 +382,8 @@ def test_fin_schedule_alignment_leap_year_eom():
 def test_fin_schedule_joint_calendars():
 
     freq_type = FrequencyTypes.QUARTERLY
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     cal_ny = CalendarTypes.NEW_YORK
     cal_tgt = CalendarTypes.TARGET
     cal_jnt = (cal_ny, cal_tgt)
@@ -400,8 +400,8 @@ def test_fin_schedule_joint_calendars():
         mat_date,
         freq_type,
         cal_ny,
-        bd_type,
-        dg_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -411,8 +411,8 @@ def test_fin_schedule_joint_calendars():
         mat_date,
         freq_type,
         cal_tgt,
-        bd_type,
-        dg_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -422,18 +422,18 @@ def test_fin_schedule_joint_calendars():
         mat_date,
         freq_type,
         cal_jnt,
-        bd_type,
-        dg_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
 
     # TARGET is open on 4-Jul-2023
     assert sched_tgt.adjusted_dts[-1] == Date(4, 7, 2023)
-    
+
     # New York is closed for Independence Day
     assert sched_ny.adjusted_dts[-1] == Date(5, 7, 2023)
-    
+
     # Joint calendar must also be closed if either market is closed
     assert sched_jnt.adjusted_dts[-1] == Date(5, 7, 2023)
 
@@ -448,9 +448,9 @@ def test_fin_schedule_alignment_leap_year_not_eom():
     value_dt = Date(26, 2, 2006)
     eff_date = value_dt.add_tenor("2D")
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
-    cal_type = CalendarTypes.UNITED_STATES
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.UNITED_STATES
     adjust_termination_dt = True
 
     mat_date1 = eff_date.add_tenor("4Y")
@@ -462,9 +462,9 @@ def test_fin_schedule_alignment_leap_year_not_eom():
         eff_date,
         mat_date1,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -473,9 +473,9 @@ def test_fin_schedule_alignment_leap_year_not_eom():
         eff_date,
         mat_date2,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -499,9 +499,9 @@ def test_fin_schedule_alignment_eff31():
     value_dt = Date(29, 7, 2006)
     eff_date = value_dt.add_tenor("2D")
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
-    cal_type = CalendarTypes.UNITED_STATES
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.UNITED_STATES
     adjust_termination_dt = True
 
     mat_date1 = eff_date.add_tenor("4Y")
@@ -513,9 +513,9 @@ def test_fin_schedule_alignment_eff31():
         eff_date,
         mat_date1,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )
@@ -524,9 +524,9 @@ def test_fin_schedule_alignment_eff31():
         eff_date,
         mat_date2,
         freq_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
         adjust_termination_dt,
         eom_flag,
     )

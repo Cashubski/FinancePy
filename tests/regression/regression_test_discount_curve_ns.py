@@ -21,7 +21,7 @@ PLOT_GRAPHS = False
 def test_fin_nelson_siegel_curve():
 
     tau = 2.0
-    times = np.linspace(0.0, 10.0, 5)
+    times = np.linspace(0.00000001, 10.0, 5)
     curve_dt = Date(6, 6, 2019)
     dates = curve_dt.add_years(times)
 

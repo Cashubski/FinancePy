@@ -67,9 +67,6 @@ def test_fin_discount_curve():
         fwd_rates = curve.fwd_rate_inst(plot_dts)
         zero_rates = curve.zero_rate(plot_dts, FrequencyTypes.ANNUAL)
         par_rates = curve.swap_rate(start_dt, plot_dts, FrequencyTypes.ANNUAL)
-        par_rates2 = curve.swap_rate_old(
-            start_dt, plot_dts, FrequencyTypes.ANNUAL
-        )
 
         if PLOT_GRAPHS:
             plt.figure(figsize=(6, 4))

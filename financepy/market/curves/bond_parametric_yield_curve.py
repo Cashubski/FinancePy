@@ -79,7 +79,7 @@ class BondParametricYieldCurve:
         ######################################################################
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         self.curve_dc_type = curve_dc_type
 
@@ -265,7 +265,7 @@ class BondParametricYieldCurve:
         times: np.ndarray = None,
         ymin: float = None,
         ymax: float = None,
-        filename: str = None,
+        filename: str = ""
     ):
         """Display yield curve."""
 

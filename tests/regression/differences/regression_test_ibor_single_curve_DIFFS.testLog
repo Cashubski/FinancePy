@@ -1,3 +1,18 @@
 EXAMINING CHANGES IN NEW OUTPUT AND GOLDEN FOR Module: regression_test_ibor_single_curve 
-Analysis of  regression_test_ibor_single_curve  completed with  0  errors and  2  warnings. 
-NUM LINES: 43 ====> ERRORS: 0  WARNINGS: 2 
+Row#  14  ERROR -  1  DIFFERENCE(S) IN ROW  14 
+Row#  14  HEADER:  ==> ['HEADER', 'LABEL', 'DATE', 'VALUE'] 
+Row#  14  GOLDEN : ==> RESULTS,DEPO,23-APR-2018,100.00000000 
+Row#  14  COMPARE: ==> RESULTS,DEPO,23-APR-2018,0.00000000 
+ 
+Row#  15  ERROR -  1  DIFFERENCE(S) IN ROW  15 
+Row#  15  HEADER:  ==> ['HEADER', 'LABEL', 'DATE', 'VALUE'] 
+Row#  15  GOLDEN : ==> RESULTS,DEPO,23-AUG-2018,100.00000000 
+Row#  15  COMPARE: ==> RESULTS,DEPO,23-AUG-2018,0.00000000 
+ 
+Row#  16  ERROR -  1  DIFFERENCE(S) IN ROW  16 
+Row#  16  HEADER:  ==> ['HEADER', 'LABEL', 'DATE', 'VALUE'] 
+Row#  16  GOLDEN : ==> RESULTS,DEPO,25-FEB-2019,100.00000000 
+Row#  16  COMPARE: ==> RESULTS,DEPO,25-FEB-2019,0.00000000 
+ 
+Analysis of  regression_test_ibor_single_curve  completed with  3  errors and  2  warnings. 
+NUM LINES: 43 ====> ERRORS: 3  WARNINGS: 2 

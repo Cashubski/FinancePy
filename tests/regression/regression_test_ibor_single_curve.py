@@ -40,14 +40,14 @@ def test_ibor_deposits_only():
 
     depo_dcc_type = DayCountTypes.ACT_360
     notional = 100.0
-    cal_type = CalendarTypes.TARGET
+    calendar_type = CalendarTypes.TARGET
     depos = []
 
     # 1 month
     deposit_rate = 0.04
     maturity_dt = settle_dt.add_months(1)
     depo = IborDeposit(
-        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, cal_type
+        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, calendar_type
     )
     depos.append(depo)
 
@@ -55,7 +55,7 @@ def test_ibor_deposits_only():
     deposit_rate = 0.04
     maturity_dt = settle_dt.add_months(2)
     depo = IborDeposit(
-        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, cal_type
+        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, calendar_type
     )
     depos.append(depo)
 
@@ -63,7 +63,7 @@ def test_ibor_deposits_only():
     deposit_rate = 0.04
     maturity_dt = settle_dt.add_months(6)
     depo = IborDeposit(
-        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, cal_type
+        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, calendar_type
     )
     depos.append(depo)
 
@@ -71,7 +71,7 @@ def test_ibor_deposits_only():
     deposit_rate = 0.04
     maturity_dt = settle_dt.add_months(12)
     depo = IborDeposit(
-        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, cal_type
+        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, calendar_type
     )
     depos.append(depo)
 
@@ -104,7 +104,7 @@ def test_fin_ibor_fr_as_only():
 
     pay_fixed = True
 
-    cal_type = CalendarTypes.TARGET
+    calendar_type = CalendarTypes.TARGET
     fras = []
 
     # 1 x 4 FRA
@@ -118,7 +118,7 @@ def test_fin_ibor_fr_as_only():
         depo_dcc_type,
         notional,
         pay_fixed,
-        cal_type,
+        calendar_type,
     )
     fras.append(fra)
 
@@ -133,7 +133,7 @@ def test_fin_ibor_fr_as_only():
         depo_dcc_type,
         notional,
         pay_fixed,
-        cal_type,
+        calendar_type,
     )
     fras.append(fra)
 
@@ -484,7 +484,7 @@ def test_ibor_deposits_futures_swaps():
     notional = 1000000
     float_spread = 0.0
     float_dcc_type = DayCountTypes.ACT_360
-    cal_type = CalendarTypes.UNITED_STATES
+    calendar_type = CalendarTypes.UNITED_STATES
     bus_day_adjust_rule = BusDayAdjustTypes.PRECEDING
 
     swap_rate = 0.02776305
@@ -500,7 +500,7 @@ def test_ibor_deposits_futures_swaps():
         float_spread,
         float_freq_type,
         float_dcc_type,
-        cal_type,
+        calendar_type,
         bus_day_adjust_rule,
     )
 

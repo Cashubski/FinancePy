@@ -52,7 +52,7 @@ def test_cross_currency_swap_value_initializes_discount_factor_before_fixed_leg(
         fixed_dc_type=DayCountTypes.ACT_360,
         float_freq_type=FrequencyTypes.QUARTERLY,
         float_dc_type=DayCountTypes.ACT_360,
-        cal_type=CalendarTypes.WEEKEND,
+        calendar_type=CalendarTypes.WEEKEND,
     )
 
     value = swap.value(value_dt, curve, curve)
@@ -75,7 +75,7 @@ def test_cross_currency_swap_value_is_stable_and_changes_sign_with_leg_direction
         fixed_dc_type=DayCountTypes.ACT_360,
         float_freq_type=FrequencyTypes.QUARTERLY,
         float_dc_type=DayCountTypes.ACT_360,
-        cal_type=CalendarTypes.WEEKEND,
+        calendar_type=CalendarTypes.WEEKEND,
     )
 
     receive_swap = swap_type(fixed_leg_type=SwapTypes.RECEIVE, **common_args)
@@ -89,7 +89,6 @@ def test_cross_currency_swap_value_is_stable_and_changes_sign_with_leg_direction
     assert pay_value == pytest.approx(-receive_value)
 
 
-
 def _swap_args(effective_dt, **overrides):
     args = dict(
         effective_dt=effective_dt,
@@ -100,7 +99,7 @@ def _swap_args(effective_dt, **overrides):
         fixed_dc_type=DayCountTypes.ACT_360,
         float_freq_type=FrequencyTypes.QUARTERLY,
         float_dc_type=DayCountTypes.ACT_360,
-        cal_type=CalendarTypes.WEEKEND,
+        calendar_type=CalendarTypes.WEEKEND,
     )
     args.update(overrides)
     return args

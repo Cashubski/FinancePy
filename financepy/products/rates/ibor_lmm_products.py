@@ -62,9 +62,9 @@ class IborLMMProducts:
         maturity_dt: Date,
         float_freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         float_dc_type: DayCountTypes = DayCountTypes.THIRTY_E_360,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ) -> None:
         """Create a European-style swaption by defining the exercise date of
         the swaption, and all of the details of the underlying interest rate
@@ -81,7 +81,8 @@ class IborLMMProducts:
         be priced. """
 
         self.start_dt = settle_dt
-        self.grid_dts = Schedule(settle_dt, maturity_dt, float_freq_type, cal_type, bd_type, dg_type).generate()
+        self.grid_dts = Schedule(settle_dt, maturity_dt, float_freq_type,
+                                 calendar_type, bus_day_adjust_type, date_gen_rule_type).generate()
 
         self.accrual_factors = []
         self.float_dc_type = float_dc_type
@@ -305,9 +306,9 @@ class IborLMMProducts:
         notional: float = ONE_MILLION,
         float_freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         float_dc_type: DayCountTypes = DayCountTypes.THIRTY_E_360,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ):
         """Value a swaption in the LMM model using simulated paths of the
         forward curve. This relies on pricing the fixed leg of the swap and
@@ -322,7 +323,8 @@ class IborLMMProducts:
         # generated, the speed of pricing is not affected so this is not
         # strictly an urgent issue.
 
-        swaption_float_dts = Schedule(settle_dt, maturity_dt, float_freq_type, cal_type, bd_type, dg_type).generate()
+        swaption_float_dts = Schedule(settle_dt, maturity_dt, float_freq_type,
+                                      calendar_type, bus_day_adjust_type, date_gen_rule_type).generate()
 
         for swaption_dt in swaption_float_dts:
             found_dt = False
@@ -333,7 +335,8 @@ class IborLMMProducts:
             if found_dt is False:
                 raise FinError("Swaption float leg not on grid.")
 
-        swaption_fixed_dts = Schedule(settle_dt, maturity_dt, fixed_freq_type, cal_type, bd_type, dg_type).generate()
+        swaption_fixed_dts = Schedule(settle_dt, maturity_dt, fixed_freq_type,
+                                      calendar_type, bus_day_adjust_type, date_gen_rule_type).generate()
 
         for swaption_dt in swaption_fixed_dts:
             found_dt = False
@@ -379,13 +382,14 @@ class IborLMMProducts:
         freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         accrual_dc_type: DayCountTypes = DayCountTypes.ACT_360,
         notional: float = ONE_MILLION,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ):
         """Value a cap or floor in the LMM."""
 
-        cap_floor_dts = Schedule(settle_dt, maturity_dt, freq_type, cal_type, bd_type, dg_type).generate()
+        cap_floor_dts = Schedule(settle_dt, maturity_dt, freq_type, calendar_type,
+                                 bus_day_adjust_type, date_gen_rule_type).generate()
 
         for cap_floorlet_dt in cap_floor_dts:
             found_dt = False

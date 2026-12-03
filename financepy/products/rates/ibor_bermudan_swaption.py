@@ -50,9 +50,9 @@ class IborBermudanSwaption:
         notional=ONE_MILLION,
         float_freq_type=FrequencyTypes.QUARTERLY,
         float_dc_type=DayCountTypes.THIRTY_E_360,
-        cal_type=CalendarTypes.WEEKEND,
-        bd_type=BusDayAdjustTypes.FOLLOWING,
-        dg_type=DateGenRuleTypes.BACKWARD,
+        calendar_type=CalendarTypes.WEEKEND,
+        bus_day_adjust_type=BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type=DateGenRuleTypes.BACKWARD,
     ) -> None:
         """Create a Bermudan swaption contract. This is an option to enter
         into a payer or receiver swap at a fixed coupon on all the fixed
@@ -84,9 +84,9 @@ class IborBermudanSwaption:
         self.float_freq_type = float_freq_type
         self.float_dc_type = float_dc_type
 
-        self.cal_type = cal_type
-        self.bd_type = bd_type
-        self.dg_type = dg_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
 
         self.pv01 = None
         self.fwd_swap_rate = None
@@ -119,9 +119,9 @@ class IborBermudanSwaption:
             float_spread,
             self.float_freq_type,
             self.float_dc_type,
-            self.cal_type,
-            self.bd_type,
-            self.dg_type,
+            self.calendar_type,
+            self.bus_day_adjust_type,
+            self.date_gen_rule_type,
         )
 
         #  I need to do this to generate the fixed leg flows

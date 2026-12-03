@@ -9,7 +9,6 @@ from .date import datediff
 from .date import is_leap_year
 from .error import FinError
 from .frequency import FrequencyTypes, annual_frequency
-from .global_vars import G_DAYS_IN_YEAR
 
 
 # A useful source for these definitions can be found at
@@ -44,7 +43,7 @@ def is_last_day_of_feb(dt: Date) -> bool:
 
 class DayCountTypes(Enum):
     """
-    Enumeration of day count types.
+    Enumeration of day count basis types.
     """
 
     ZERO = 0  # zero coupon bond

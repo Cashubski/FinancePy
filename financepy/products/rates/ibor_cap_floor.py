@@ -74,23 +74,23 @@ class IborCapFloor:
         freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         accrual_dc_type: DayCountTypes = DayCountTypes.THIRTY_E_360_ISDA,
         notional: float = ONE_MILLION,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ) -> None:
         """Initialise IborCapFloor object."""
 
         check_argument_types(self.__init__, locals())
 
-        self.cal_type = cal_type
-        self.bd_type = bd_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
 
         if isinstance(maturity_dt_or_tenor, Date):
             maturity_dt = maturity_dt_or_tenor
         else:
             maturity_dt = start_dt.add_tenor(maturity_dt_or_tenor)
-            calendar = Calendar(self.cal_type)
-            maturity_dt = calendar.adjust(maturity_dt, self.bd_type)
+            calendar = Calendar(self.calendar_type)
+            maturity_dt = calendar.adjust(maturity_dt, self.bus_day_adjust_type)
 
         if start_dt > maturity_dt:
             raise FinError("Start date must be before maturity date")
@@ -103,7 +103,7 @@ class IborCapFloor:
         self.freq_type = freq_type
         self.accrual_dc_type = accrual_dc_type
         self.notional = notional
-        self.dg_type = dg_type
+        self.date_gen_rule_type = date_gen_rule_type
 
         self.caplet_floorlet_values = []
         self.caplet_floorlet_alphas = []
@@ -124,9 +124,9 @@ class IborCapFloor:
             self.start_dt,
             self.maturity_dt,
             self.freq_type,
-            self.cal_type,
-            self.bd_type,
-            self.dg_type,
+            self.calendar_type,
+            self.bus_day_adjust_type,
+            self.date_gen_rule_type,
         )
 
         self.caplet_floorlet_dates = schedule.adjusted_dts

@@ -29,9 +29,9 @@ class BondAnnuity:
         cpn: float,
         freq_type: FrequencyTypes,
         accrual_dc_type: DayCountTypes = DayCountTypes.ACT_360,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ) -> None:
 
         check_argument_types(self.__init__, locals())
@@ -42,9 +42,9 @@ class BondAnnuity:
         self.freq = annual_frequency(freq_type)
 
         # ISDA Style conventions
-        self.cal_type = cal_type
-        self.bd_type = bd_type
-        self.dg_type = dg_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
         self.accrual_dc_type = accrual_dc_type
 
         self.par = 100.0
@@ -106,11 +106,10 @@ class BondAnnuity:
             raise FinError("Settlement date is maturity date.")
 
         self.settle_dt = settle_dt
-        bd_type = BusDayAdjustTypes.FOLLOWING
-        dg_type = DateGenRuleTypes.BACKWARD
 
         self.cpn_dts = Schedule(
-            settle_dt, self.maturity_dt, self.freq_type, self.cal_type, bd_type, dg_type
+            settle_dt, self.maturity_dt, self.freq_type, self.calendar_type,
+            self.bus_day_adjust_type, self.date_gen_rule_type
         ).generate()
 
         self._pcd = self.cpn_dts[0]
@@ -176,9 +175,9 @@ class BondAnnuity:
         s += label_to_string("MATURITY DATE", self.maturity_dt)
         s += label_to_string("FREQUENCY", self.freq_type)
         s += label_to_string("DC TYPE", self.accrual_dc_type)
-        s += label_to_string("CALENDAR", self.cal_type)
-        s += label_to_string("BUS DAY RULE", self.bd_type)
-        s += label_to_string("DATE GEN RULE", self.dg_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
+        s += label_to_string("BUS DAY RULE", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self.date_gen_rule_type)
 
         return s
 

@@ -1,3 +1,23 @@
 EXAMINING CHANGES IN NEW OUTPUT AND GOLDEN FOR Module: regression_test_ois_curve 
-Analysis of  regression_test_ois_curve  completed with  0  errors and  0  warnings. 
-NUM LINES: 9 ====> ERRORS: 0  WARNINGS: 0 
+Row#  3  ERROR -  1  DIFFERENCE(S) IN ROW  3 
+Row#  3  HEADER:  ==> ['HEADER', 'VALUATION TO TODAY DATE', ' PV'] 
+Row#  3  GOLDEN : ==> RESULTS,FIXED:,53708.27804882 
+Row#  3  COMPARE: ==> RESULTS,FIXED:,53708.95301874 
+ 
+Row#  4  ERROR -  1  DIFFERENCE(S) IN ROW  4 
+Row#  4  HEADER:  ==> ['HEADER', 'VALUATION TO TODAY DATE', ' PV'] 
+Row#  4  GOLDEN : ==> RESULTS,FLOAT:,53708.27804882 
+Row#  4  COMPARE: ==> RESULTS,FLOAT:,53708.95301874 
+ 
+Row#  7  ERROR -  1  DIFFERENCE(S) IN ROW  7 
+Row#  7  HEADER:  ==> ['HEADER', 'VALUATION TO SWAP SETTLEMENT DATE', ' PV'] 
+Row#  7  GOLDEN : ==> RESULTS,FIXED:,53714.30200906 
+Row#  7  COMPARE: ==> RESULTS,FIXED:,53714.97652405 
+ 
+Row#  8  ERROR -  1  DIFFERENCE(S) IN ROW  8 
+Row#  8  HEADER:  ==> ['HEADER', 'VALUATION TO SWAP SETTLEMENT DATE', ' PV'] 
+Row#  8  GOLDEN : ==> RESULTS,FLOAT:,53714.30200906 
+Row#  8  COMPARE: ==> RESULTS,FLOAT:,53714.97652405 
+ 
+Analysis of  regression_test_ois_curve  completed with  4  errors and  0  warnings. 
+NUM LINES: 9 ====> ERRORS: 4  WARNINGS: 0 

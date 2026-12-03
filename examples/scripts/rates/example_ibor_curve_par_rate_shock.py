@@ -23,10 +23,7 @@ from financepy.utils.calendar import CalendarTypes
 # ============================================================================
 
 
-
 ########################################################################################
-
-
 
 
 ########################################################################################
@@ -49,7 +46,7 @@ depo_dcc_type = DayCountTypes.ACT_360
 depos = []
 spot_days = 2
 settle_dt = value_dt.add_weekdays(spot_days)
-depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, cal_type=cal)
+depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, calendar_type=cal)
 depos.append(depo)
 
 fra_dcc_type = DayCountTypes.ACT_360
@@ -59,7 +56,7 @@ fra = IborFRA(
     "3M",
     4.20 / 100.0,
     fra_dcc_type,
-    cal_type=cal,
+    calendar_type=cal,
 )
 fras.append(fra)
 
@@ -75,7 +72,7 @@ swap = IborSwap(
     4.20 / 100.0,
     fixed_freq_type,
     fixed_dcc_type,
-    cal_type=cal,
+    calendar_type=cal,
 )
 swaps.append(swap)
 swap = IborSwap(
@@ -85,7 +82,7 @@ swap = IborSwap(
     4.30 / 100.0,
     fixed_freq_type,
     fixed_dcc_type,
-    cal_type=cal,
+    calendar_type=cal,
 )
 swaps.append(swap)
 swap = IborSwap(
@@ -95,7 +92,7 @@ swap = IborSwap(
     4.70 / 100.0,
     fixed_freq_type,
     fixed_dcc_type,
-    cal_type=cal,
+    calendar_type=cal,
 )
 swaps.append(swap)
 
@@ -145,4 +142,3 @@ for benchmark_idx in benchmark_idxs:
 
     assert round(actual_fwd_rate_changes[0], 3) == round(expected_fwd_rate_changes[benchmark_idx][0], 3)
     assert round(actual_fwd_rate_changes[1], 3) == round(expected_fwd_rate_changes[benchmark_idx][1], 3)
-

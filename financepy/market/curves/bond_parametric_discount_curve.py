@@ -123,7 +123,7 @@ class BondParametricDiscountCurve(DiscountCurve):
             raise FinError("Invalid curve fit type.")
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         self.anchor_dt = anchor_dt
         self.curve_dc_type = curve_dc_type

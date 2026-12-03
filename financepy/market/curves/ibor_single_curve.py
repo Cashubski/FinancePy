@@ -105,8 +105,6 @@ def _cost_function(dfs, *args):
     """Objective function for fitting all knot dfs at once to the benchmark
     securities  -- suitable for non-local interpolators"""
 
-    #    print("Discount factors:", dfs)
-
     libor_curve = args[0]
     anchor_dt = libor_curve.anchor_dt
     libor_curve._dfs = dfs
@@ -117,22 +115,17 @@ def _cost_function(dfs, *args):
     cost = 0.0
     for depo in libor_curve.used_deposits:
         v = depo.value(anchor_dt, libor_curve) / depo.notional
-        #        print("DEPO:", depo.maturity_dt, v)
-        cost += (v - 1.0) ** 2
+        cost += v * v
 
     for fra in libor_curve.used_fras:
         v = fra.value(anchor_dt, libor_curve) / fra.notional
-        #        print("FRA:", fra.maturity_dt, v)
         cost += v * v
 
     for swap in libor_curve.used_swaps:
         v = swap.value(anchor_dt, libor_curve) / swap.fixed_leg.notional / swap.pv01(anchor_dt, libor_curve)
-        #        print("SWAP:", swap.maturity_dt, v)
         cost += v * v
 
-    #    print("Cost:", cost)
     return cost
-
 
 ########################################################################################
 
@@ -180,7 +173,7 @@ class IborSingleCurve(DiscountCurve):
         ibor_swaps: list,
         interp_type: InterpTypes = InterpTypes.FLAT_FWD_RATES,
         curve_dc_type: DayCountTypes = DayCountTypes.ACT_365F,
-        check_refit_flag: bool = False,  # Set to True to test it works
+        check_refit_flag: bool = False,
         do_build: bool = True,
         **kwargs,
     ) -> None:
@@ -202,7 +195,7 @@ class IborSingleCurve(DiscountCurve):
         self._interp_type = interp_type
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         self.curve_dc_type = curve_dc_type
 
@@ -477,7 +470,7 @@ class IborSingleCurve(DiscountCurve):
         self._times = np.append(self._times, 0.0)
         self._dfs = np.append(self._dfs, df_mat)
         self.fit(self._times, self._dfs)
-        self._df_dates = [self.anchor_dt]
+        self._df_dts = [self.anchor_dt]
 
         for depo in self.used_deposits:
 
@@ -490,7 +483,7 @@ class IborSingleCurve(DiscountCurve):
                 self.curve_dc_type,
             )
 
-            self._df_dates.append(depo.maturity_dt)
+            self._df_dts.append(depo.maturity_dt)
 
             self._times = np.append(self._times, t_mat)
             self._dfs = np.append(self._dfs, df_mat)
@@ -512,7 +505,7 @@ class IborSingleCurve(DiscountCurve):
                 self.curve_dc_type,
             )
 
-            self._df_dates.append(fra.maturity_dt)
+            self._df_dts.append(fra.maturity_dt)
 
             # if both dates are after the previous FRA/FUT then need to
             # solve for 2 discount factors simultaneously using root search
@@ -547,7 +540,7 @@ class IborSingleCurve(DiscountCurve):
                 self.curve_dc_type,
             )
 
-            self._df_dates.append(maturity_dt)
+            self._df_dts.append(maturity_dt)
 
             if FAST:
 
@@ -581,8 +574,7 @@ class IborSingleCurve(DiscountCurve):
                 )
 
         if self.check_refit_flag is True:
-            # self.check_refit(1e-10, swaptol, 1e-5)
-            self.check_refit(1e-5, 1e-5, 1e-5)
+            self.check_refit(SWAP_TOL, SWAP_TOL, SWAP_TOL)
 
     ####################################################################################
 
@@ -608,15 +600,14 @@ class IborSingleCurve(DiscountCurve):
 
             idx = 0
             for depo in libor_curve.used_deposits:
-                # do not need to be too exact here
+
                 acc_factor = datediff(depo.start_dt, depo.maturity_dt)
-                # as rate
-                r = -np.log(depo.value(value_dt, libor_curve) / depo.notional) / acc_factor
+                r = depo.fair_rate(libor_curve) - depo.deposit_rate
                 out[idx] = r
                 idx = idx + 1
 
             for fra in libor_curve.used_fras:
-                # do not need to be too exact here
+
                 acc_factor = datediff(fra.start_dt, fra.maturity_dt)
                 v = fra.value(value_dt, libor_curve) / fra.notional / acc_factor
                 out[idx] = v
@@ -632,7 +623,7 @@ class IborSingleCurve(DiscountCurve):
         bootstrap_first = True
         self.is_built = True
 
-        self._df_dates = [self.anchor_dt]
+        self._df_dts = [self.anchor_dt]
 
         if bootstrap_first:
             orig_check_refit_flag = self.check_refit_flag
@@ -652,17 +643,17 @@ class IborSingleCurve(DiscountCurve):
 
             for depo in self.used_deposits:
                 t_mat = times_from_dates(self.anchor_dt, depo.maturity_dt, self.curve_dc_type)
-                self._df_dates.append(depo.maturity_dt)
+                self._df_dts.append(depo.maturity_dt)
                 grid_times.append(t_mat)
 
             for fra in self.used_fras:
                 t_mat = times_from_dates(self.anchor_dt, fra.maturity_dt, self.curve_dc_type)
-                self._df_dates.append(fra.maturity_dt)
+                self._df_dts.append(fra.maturity_dt)
                 grid_times.append(t_mat)
 
             for swap in self.used_swaps:
                 t_mat = times_from_dates(self.anchor_dt, swap.maturity_dt, self.curve_dc_type)
-                self._df_dates.append(swap.maturity_dt)
+                self._df_dts.append(swap.maturity_dt)
                 grid_times.append(t_mat)
 
             self._times = np.array(grid_times)
@@ -682,7 +673,7 @@ class IborSingleCurve(DiscountCurve):
         self.fit(self._times, self._dfs)
 
         if self.check_refit_flag is True:
-            self.check_refit(1e-6, 1e-6, 1e-6)
+            self.check_refit(SWAP_TOL, SWAP_TOL, SWAP_TOL)
 
     ####################################################################################
 
@@ -750,7 +741,7 @@ class IborSingleCurve(DiscountCurve):
 
         if len(self.used_swaps) == 0:
             if self.check_refit_flag is True:
-                self.check_refit(1e-10, SWAP_TOL, 1e-5)
+                self.check_refit(SWAP_TOL, SWAP_TOL, SWAP_TOL)
             return
 
         #######################################################################
@@ -896,7 +887,7 @@ class IborSingleCurve(DiscountCurve):
         """Ensure that the Ibor curve refits the calibration instruments."""
         for depo in self.used_deposits:
             v = depo.value(self.anchor_dt, self) / depo.notional
-            if abs(v - 1.0) > depo_tol:
+            if abs(v) > depo_tol:
                 raise FinError(f"Deposit not repriced, error = {abs(v - 1.0)} vs tol={depo_tol}")
 
         for fra in self.used_fras:
@@ -907,6 +898,7 @@ class IborSingleCurve(DiscountCurve):
         for swap in self.used_swaps:
             v = swap.value(self.anchor_dt, self, self, None)
             v = v / swap.fixed_leg.notional / swap.pv01(self.anchor_dt, self)  # express in terms of the rate
+
             if abs(v) > swap_tol:
                 print(
                     "Swap with maturity " + str(swap.maturity_dt) + " Not Repriced. Has Value",
@@ -952,8 +944,6 @@ class IborSingleCurve(DiscountCurve):
     def log_curve(self, level=3):
         """Print out the details of the Ibor curve."""
 
-        log_section("Ibor Single Curve")
-
         log_value(
             "Anchor Date", self.anchor_dt,
             "Curve Day Count", self.curve_dc_type,
@@ -980,11 +970,11 @@ class IborSingleCurve(DiscountCurve):
         log_table(
             "Date",
             "Time (Years)",
-            "Discount Factor",
+            "$Z(t,T)$",
             level=3,
         )
 
-        for dt, t, df in zip(self._df_dates, self._times, self._dfs):
+        for dt, t, df in zip(self._df_dts, self._times, self._dfs):
             log_row(dt, t, df)
 
     ####################################################################################

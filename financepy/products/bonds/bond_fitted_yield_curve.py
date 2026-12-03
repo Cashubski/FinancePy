@@ -21,6 +21,8 @@ from .curve_fits import CurveFitNelsonSiegel
 from .curve_fits import CurveFitNelsonSiegelSvensson
 from .curve_fits import CurveFitBSpline
 
+import matplotlib.pyplot as plt
+
 
 class BondFittedYieldCurve:
     """Class to do fitting of the yield curve and to enable interpolation of
@@ -55,7 +57,7 @@ class BondFittedYieldCurve:
         fit_type = type(self.curve_fit)
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         self.curve_dc_type = curve_dc_type
 
@@ -166,7 +168,7 @@ class BondFittedYieldCurve:
         times: np.ndarray = None,
         ymin: float = None,
         ymax: float = None,
-        filename: str = None,
+        filename: str = ""
     ):
         """Display yield curve."""
 

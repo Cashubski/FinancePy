@@ -40,9 +40,9 @@ class IborIborSwap:
         rec_dc_type: DayCountTypes = DayCountTypes.THIRTY_E_360,
         basis_swap_spread: float = 0.0,
         notional: float = ONE_MILLION,
-        cal_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ):
         """Create an Ibor basis swap contract giving the contract start
         date, its maturity, frequency and day counts on the two floating
@@ -60,8 +60,8 @@ class IborIborSwap:
         else:
             self._termination_dt = effective_dt.add_tenor(term_dt_or_tenor)
 
-        calendar = Calendar(cal_type)
-        self.maturity_dt = calendar.adjust(self._termination_dt, bd_type)
+        calendar = Calendar(calendar_type)
+        self.maturity_dt = calendar.adjust(self._termination_dt, bus_day_adjust_type)
 
         if effective_dt > self.maturity_dt:
             raise FinError("Start date after maturity date")
@@ -73,9 +73,9 @@ class IborIborSwap:
         self._rec_freq_type = rec_freq_type
         self._pay_dc_type = pay_dc_type
         self._rec_dc_type = rec_dc_type
-        self._cal_type = cal_type
-        self._bd_type = bd_type
-        self._dg_type = dg_type
+        self._calendar_type = calendar_type
+        self._bus_day_adjust_type = bus_day_adjust_type
+        self._date_gen_rule_type = date_gen_rule_type
 
         self._pay_float_dts = self._generate_float_leg_dts(self._pay_freq_type)
         self._rec_float_dts = self._generate_float_leg_dts(self._rec_freq_type)
@@ -95,9 +95,9 @@ class IborIborSwap:
             self.effective_dt,
             self._termination_dt,
             freq_type,
-            self._cal_type,
-            self._bd_type,
-            self._dg_type,
+            self._calendar_type,
+            self._bus_day_adjust_type,
+            self._date_gen_rule_type,
         ).generate()
 
         return float_dts
@@ -312,9 +312,9 @@ class IborIborSwap:
         s += label_to_string("REC FREQUENCY", self._rec_freq_type)
         s += label_to_string("PAY DAY COUNT", self._pay_dc_type)
         s += label_to_string("REC DAY COUNT", self._rec_dc_type)
-        s += label_to_string("CALENDAR", self._cal_type)
-        s += label_to_string("BUS DAY RULE", self._bd_type)
-        s += label_to_string("DATE GEN RULE", self._dg_type)
+        s += label_to_string("CALENDAR", self._calendar_type)
+        s += label_to_string("BUS DAY RULE", self._bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self._date_gen_rule_type)
         return s
 
     ########################################################################################

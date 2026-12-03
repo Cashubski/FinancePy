@@ -104,7 +104,7 @@ def test_par_rate_risk_report_flat_forward():
     value_dt = Date(6, 10, 2022)
     base_curve = build_ibor_single_curve(value_dt, "10Y")
     settle_dt = base_curve.used_swaps[0].effective_dt
-    cal = base_curve.used_swaps[0].fixed_leg.cal_type
+    cal = base_curve.used_swaps[0].fixed_leg.calendar_type
     fixed_day_count = base_curve.used_swaps[0].fixed_leg.accrual_dc_type
     fixed_freq_type = base_curve.used_swaps[0].fixed_leg.freq_type
 
@@ -542,7 +542,7 @@ def _generate_trades(
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
         notional=10000,
     )
     atm = trade1.swap_rate(value_dt, base_curve)
@@ -554,7 +554,7 @@ def _generate_trades(
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
         notional=10000,
     )
     atm = trade2.swap_rate(value_dt, base_curve)
@@ -580,7 +580,7 @@ def _generate_base_curve(
     depos = []
     spot_days = 2
     settle_dt = value_dt.add_weekdays(spot_days)
-    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, cal_type=cal)
+    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, calendar_type=cal)
     depos.append(depo)
 
     fras = []
@@ -589,7 +589,7 @@ def _generate_base_curve(
         "3M",
         4.20 / 100.0,
         fra_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     fras.append(fra)
 
@@ -601,7 +601,7 @@ def _generate_base_curve(
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -611,7 +611,7 @@ def _generate_base_curve(
         4.30 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -621,7 +621,7 @@ def _generate_base_curve(
         4.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -631,7 +631,7 @@ def _generate_base_curve(
         4.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -641,7 +641,7 @@ def _generate_base_curve(
         4.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
 

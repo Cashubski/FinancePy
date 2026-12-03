@@ -275,9 +275,9 @@ def test_libor_swap():
     float_dc_type = DayCountTypes.ACT_360
     first_fixing = -0.00268
 
-    swap_cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    swap_calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     fixed_leg_type = SwapTypes.RECEIVE
 
     notional = 10.0 * ONE_MILLION
@@ -293,9 +293,9 @@ def test_libor_swap():
         float_spread,
         float_freq_type,
         float_dc_type,
-        swap_cal_type,
-        bd_type,
-        dg_type,
+        swap_calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     """ Now perform a valuation after the swap has seasoned but with the
@@ -324,9 +324,9 @@ def test_dp_example():
     start_dt = Date(14, 11, 2011)
     end_dt = Date(14, 11, 2016)
     fixed_freq_type = FrequencyTypes.SEMI_ANNUAL
-    swap_cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    swap_calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     fixed_dc_type = DayCountTypes.THIRTY_E_360_ISDA
     fixed_leg_type = SwapTypes.PAY
     fixed_cpn = 0.0124
@@ -342,9 +342,9 @@ def test_dp_example():
         float_freq_type=FrequencyTypes.SEMI_ANNUAL,
         float_dc_type=DayCountTypes.ACT_360,
         notional=notional,
-        cal_type=swap_cal_type,
-        bd_type=bd_type,
-        dg_type=dg_type,
+        calendar_type=swap_calendar_type,
+        bus_day_adjust_type=bus_day_adjust_type,
+        date_gen_rule_type=date_gen_rule_type,
     )
 
     dts = [

@@ -1,4 +1,17 @@
 ## CHANGE LOG
+2 Dec 2026
+- Renamed all df_dates to df_dts in line with avoidance of word date
+- Renamed all cal_type to calendar_type
+- Remamed all bd_type to bus_day_gen_type
+- Renamed all df_type to date_gen_rule_type
+- Started adding a 'name' parameter property to classes for ID and logging purposes
+- Amended IborDepo class value to return actual value of deposit
+- Removed CompoundingType and will use FrequencyType for both purposes
+- Instead of CompoundingType.MMKT use FrequencyType.SIMPLE_INTEREST
+- Updated IborDualCurve to use global calibration
+- Updated OISCurve to use global calibration
+- OISCurve now only takes OIS Futures instead of IborFRAs
+
 17 Nov 2026
 - Added the ISDA Standard CDS pricing model alongside the existing
   O'Kane–Turnbull pricing model.

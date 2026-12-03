@@ -593,7 +593,7 @@ def _generate_trades(
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
         notional=10000,
     )
     atm = trade1.swap_rate(value_dt, base_curve)
@@ -605,7 +605,7 @@ def _generate_trades(
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
         notional=10000,
     )
     atm = trade2.swap_rate(value_dt, base_curve)
@@ -631,7 +631,7 @@ def _generate_base_curve(
     depos = []
     spot_days = 2
     settle_dt = value_dt.add_weekdays(spot_days)
-    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, cal_type=cal)
+    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, calendar_type=cal)
     depos.append(depo)
 
     fras = []
@@ -640,7 +640,7 @@ def _generate_base_curve(
         "3M",
         4.20 / 100.0,
         fra_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     fras.append(fra)
 
@@ -652,7 +652,7 @@ def _generate_base_curve(
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
 
     swaps.append(swap)
@@ -664,7 +664,7 @@ def _generate_base_curve(
         4.30 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -674,7 +674,7 @@ def _generate_base_curve(
         4.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -684,7 +684,7 @@ def _generate_base_curve(
         4.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -694,7 +694,7 @@ def _generate_base_curve(
         4.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
 

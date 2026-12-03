@@ -46,7 +46,7 @@ def test_fin_fx_forward():
     # EUR discount curve: first currency in EURUSD.
     ##########################################################################
 
-    euro_cal_type = CalendarTypes.TARGET
+    euro_calendar_type = CalendarTypes.TARGET
 
     eur_depo = IborDeposit(
         value_dt,
@@ -54,7 +54,7 @@ def test_fin_fx_forward():
         eur_interest_rate,
         DayCountTypes.ACT_360,
         notional,
-        euro_cal_type,
+        euro_calendar_type,
     )
 
     foreign_curve = IborSingleCurve(
@@ -68,7 +68,7 @@ def test_fin_fx_forward():
     # USD discount curve: second currency in EURUSD.
     ##########################################################################
 
-    usd_cal_type = CalendarTypes.NEW_YORK
+    usd_calendar_type = CalendarTypes.NEW_YORK
 
     usd_depo = IborDeposit(
         value_dt,
@@ -76,7 +76,7 @@ def test_fin_fx_forward():
         usd_interest_rate,
         DayCountTypes.ACT_360,
         notional,
-        usd_cal_type,
+        usd_calendar_type,
     )
 
     domestic_curve = IborSingleCurve(

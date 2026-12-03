@@ -86,7 +86,7 @@ class BondBootstrapDiscountCurve(DiscountCurve):
             raise FinError("Num bonds does not equal number of prices.")
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         self.curve_dc_type = curve_dc_type
 

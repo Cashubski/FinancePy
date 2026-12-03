@@ -15,6 +15,7 @@ from ...market.curves.discount_curve import DiscountCurve
 from ...utils.helpers import label_to_string, check_argument_types
 from ...utils.check_values import check_curve_dt
 from ...utils.valuation_log import log_value
+from ...utils.valuation_log import log_row
 
 ########################################################################################
 
@@ -46,8 +47,9 @@ class IborDeposit:
         deposit_rate: float,  # MM rate using simple interest
         accrual_dc_type: DayCountTypes,  # How accrual year fraction is calculated
         notional: float = 100.0,  # Amount borrowed
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,  # Maturity date
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.MODIFIED_FOLLOWING,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,  # Maturity date
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.MODIFIED_FOLLOWING,
+        name: str = ""
     ) -> None:
         """Create a Libor deposit object which takes the start date when
         the amount of notional is borrowed, a maturity date or a tenor and the
@@ -59,17 +61,18 @@ class IborDeposit:
 
         check_argument_types(self.__init__, locals())
 
-        self.cal_type = cal_type
-        self.bd_type = bd_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.name = name
 
         if isinstance(maturity_dt_or_tenor, Date):
             maturity_dt = maturity_dt_or_tenor
         else:
             maturity_dt = start_dt.add_tenor(maturity_dt_or_tenor)
 
-        calendar = Calendar(self.cal_type)
+        calendar = Calendar(self.calendar_type)
 
-        maturity_dt = calendar.adjust(maturity_dt, self.bd_type)
+        maturity_dt = calendar.adjust(maturity_dt, self.bus_day_adjust_type)
 
         if start_dt >= maturity_dt:
             raise FinError("Start date must be before maturity date")
@@ -90,11 +93,15 @@ class IborDeposit:
         dc = DayCount(self.accrual_dc_type)
         acc_factor = dc.year_frac(self.start_dt, self.maturity_dt)[0]
         df = 1.0 / (1.0 + acc_factor * self.deposit_rate)
+
+        log_row(self.name, self.start_dt, self.maturity_dt,
+                acc_factor, self.deposit_rate*100.0, df)
+
         return df
 
     ####################################################################################
 
-    def value(self, value_dt: Date, libor_curve: DiscountCurve):
+    def value_old(self, value_dt: Date, libor_curve: DiscountCurve):
         """Determine the value of an existing Libor Deposit contract given a
         valuation date and a Libor curve. This is simply the PV of the future
         repayment plus interest discounted on the current Libor curve."""
@@ -113,6 +120,47 @@ class IborDeposit:
         value = value * df_maturity / df_settle
 
         return value
+
+    ####################################################################################
+
+    def value(self, value_dt: Date, libor_curve: DiscountCurve):
+        """Return the net present value of the deposit from the
+        perspective of the lender. Cashflows occurring before
+        the valuation date are excluded."""
+
+        if value_dt > self.maturity_dt:
+            raise FinError("Valuation date after maturity date")
+
+        check_curve_dt(value_dt, libor_curve)
+
+        dc = DayCount(self.accrual_dc_type)
+        acc_factor = dc.year_frac(
+            self.start_dt, self.maturity_dt
+        )[0]
+
+        repayment = self.notional * (
+            1.0 + acc_factor * self.deposit_rate
+        )
+
+        value = repayment * libor_curve.df(self.maturity_dt)
+
+        if value_dt <= self.start_dt:
+            value -= self.notional * libor_curve.df(self.start_dt)
+
+        return value
+
+    ####################################################################################
+
+    def fair_rate(self, libor_curve: DiscountCurve):
+        """Calculate the deposit rate implied by the supplied curve."""
+
+        dc = DayCount(self.accrual_dc_type)
+        acc_factor = dc.year_frac(self.start_dt, self.maturity_dt)[0]
+        df_start = libor_curve.df(self.start_dt)
+        df_end = libor_curve.df(self.maturity_dt)
+        rate = (df_start / df_end - 1.0) / acc_factor
+
+        return rate
 
     ####################################################################################
 
@@ -191,8 +239,8 @@ class IborDeposit:
         s += label_to_string("NOTIONAL", self.notional)
         s += label_to_string("DEPOSIT RATE", self.deposit_rate)
         s += label_to_string("DAY COUNT", self.accrual_dc_type)
-        s += label_to_string("CALENDAR", self.cal_type)
-        s += label_to_string("BUS DAY RULE", self.bd_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
+        s += label_to_string("BUS DAY RULE", self.bus_day_adjust_type)
         return s
 
     ##################################################### $###############################

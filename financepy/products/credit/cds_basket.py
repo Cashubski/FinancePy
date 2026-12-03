@@ -52,9 +52,9 @@ class CDSBasket:
         long_protect: bool = True,
         freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         accrual_dc_type: DayCountTypes = DayCountTypes.ACT_360,
-        cal_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ) -> None:
 
         check_argument_types(self.__init__, locals())
@@ -79,10 +79,10 @@ class CDSBasket:
         self.running_cpn = running_cpn / 10000.0
         self.long_protect = long_protect
         self.accrual_dc_type = accrual_dc_type
-        self.dg_type = dg_type
-        self.cal_type = cal_type
+        self.date_gen_rule_type = date_gen_rule_type
+        self.calendar_type = calendar_type
         self.freq_type = freq_type
-        self.bd_type = bd_type
+        self.bus_day_adjust_type = bus_day_adjust_type
 
         self.cds_contract = CDS(
             self.step_in_dt,
@@ -92,9 +92,9 @@ class CDSBasket:
             self.long_protect,
             self.freq_type,
             self.accrual_dc_type,
-            self.cal_type,
-            self.bd_type,
-            self.dg_type,
+            self.calendar_type,
+            self.bus_day_adjust_type,
+            self.date_gen_rule_type,
         )
 
     ####################################################################################
@@ -530,9 +530,9 @@ class CDSBasket:
         s += label_to_string("RUNNING COUPON", self.running_cpn * 10000, " bp\n")
         s += label_to_string("DAY COUNT", self.accrual_dc_type)
         s += label_to_string("FREQUENCY", self.freq_type)
-        s += label_to_string("CALENDAR", self.cal_type)
-        s += label_to_string("BUS DAY RULE", self.bd_type)
-        s += label_to_string("DATE GEN RULE", self.dg_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
+        s += label_to_string("BUS DAY RULE", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self.date_gen_rule_type)
 
         #  header = "PAYMENT_DT, YEAR_FRAC, PAYMENT"
         #  value_table = [self.payment_dts, self.accrual_factors, self.flows]

@@ -1,5 +1,5 @@
 ##############################################################################
-# Copyright (C) 2018, 2019, 2020 Dominic O'Kane
+# Copyright (C) 2018-2026 Dominic O'Kane
 ##############################################################################
 
 import copy
@@ -15,13 +15,18 @@ from ...utils.helpers import times_from_dates
 from ...utils.helpers import check_argument_types
 from ...utils.helpers import _func_name
 
+from ...utils.valuation_log import log_table, log_row, log_section, log_value
+
 from ...market.curves.interpolator import InterpTypes, Interpolator
 from ...market.curves.discount_curve import DiscountCurve
 
 from ...products.rates.ibor_deposit import IborDeposit
 from ...products.rates.ois import OIS
+from ...products.rates.ois_future import OISFuture
+from ...products.rates.ibor_fra import IborFRA
 
-SWAP_TOL = 1e-10
+SWAP_TOL = 1e-8
+FAST = True
 
 ##############################################################################
 
@@ -56,6 +61,8 @@ def _fois(oir, *args):
 def _f(df, *args):
     """Root search objective function for OIS"""
 
+    if not np.isfinite(df) or df <= 0.0:
+        return 1e10
     curve = args[0]
     value_dt = args[1]
     swap = args[2]
@@ -72,18 +79,25 @@ def _f(df, *args):
 ########################################################################################
 
 
-def _g(df, *args):
-    """Root search objective function for swaps"""
-    curve = args[0]
-    value_dt = args[1]
-    fra = args[2]
-
+def _f_fast(df, curve, swap_index):
+    """Normalised fixed-minus-floating PV for a telescoping OIS."""
+    if not np.isfinite(df) or df <= 0.0:
+        return 1e10
     curve.set_last_df(df)
-    # For discount that need a fit function, we fit it now
     curve.fit(curve._times, curve._dfs)
-    v_fra = fra.value(value_dt, curve)
-    v_fra /= fra.notional
-    return v_fra
+    times, accruals = curve._swap_flow_cache[swap_index]
+    dfs = curve.df_t(times)
+    cpn = curve.used_swaps[swap_index].fixed_leg.cpn
+    return cpn * np.dot(accruals, dfs[2:]) + dfs[1] - dfs[0]
+
+
+def _g(df, curve, future, target_rate):
+    """Forward-rate residual for a trial futures maturity discount factor."""
+    if not np.isfinite(df) or df <= 0.0:
+        return 1e10
+    curve.set_last_df(df)
+    curve.fit(curve._times, curve._dfs)
+    return future.fair_rate(curve) - target_rate
 
 
 ########################################################################################
@@ -108,18 +122,18 @@ class OISCurve(DiscountCurve):
         self,
         anchor_dt: Date,
         ois_deposits: list,
-        ois_fras: list,
+        ois_futures: list,
         ois_swaps: list,
         interp_type: InterpTypes = InterpTypes.FLAT_FWD_RATES,
         check_refit_flag: bool = False,
         curve_dc_type: DayCountTypes = DayCountTypes.ACT_365F,
+        global_fit: bool = False,
+        **kwargs,
     ) -> None:  # Set to True to test it works
         """Create an instance of an overnight index rate swap curve given a
-        valuation date and a set of OIS rates. Some of these may
-        be left None and the algorithm will just use what is provided. An
-        interpolation method has also to be provided. The default is to use a
-        linear interpolation for swap rates on cpn dates and to then assume
-        flat forwards between these cpn dates.
+        valuation date, deposits, quoted OIS futures and OIS rates. Each future
+        must carry its futures_price and volatility. Unused groups should be empty lists. The default
+        interpolation is flat instantaneous forward rates between curve nodes.
 
         The curve will assign a discount factor of 1.0 to the valuation date.
         """
@@ -127,12 +141,14 @@ class OISCurve(DiscountCurve):
         check_argument_types(getattr(self, _func_name(), None), locals())
 
         self.anchor_dt = anchor_dt
-        self._validate_inputs(ois_deposits, ois_fras, ois_swaps)
         self._interp_type = interp_type
+        self.global_fit = global_fit
+        self._validate_inputs(list(ois_deposits), list(ois_futures), list(ois_swaps))
         self.check_refit_flag = check_refit_flag
         self._interpolator = None
         self.curve_dc_type = curve_dc_type
-        self.build_curve()
+        self._optional_interp_params = dict(kwargs)
+        self.build_curve(**kwargs)
 
     ####################################################################################
 
@@ -162,24 +178,197 @@ class OISCurve(DiscountCurve):
 
     ####################################################################################
 
-    def build_curve(self):
-        """Build curve based on interpolation."""
+    def build_curve(self, **kwargs):
+        """Use a sequential bootstrap or a simultaneous global fit."""
 
-        self._build_curve_using_1d_solver()
+        self._optional_interp_params.update(kwargs)
+        kwargs = self._optional_interp_params
+
+        # Convert quoted futures prices once per calibration, not once per
+        # optimiser evaluation. Volatility is held fixed during the fit.
+        self._future_target_rates = np.asarray([
+            f.fwd_rate()
+            for f in self.used_futures
+        ], dtype=float)
+
+        self._precompute_swap_flows()
+
+        if not self._uses_global_fit():
+            self._build_curve_using_1d_solver(**kwargs)
+        else:
+            self._build_curve_using_least_squares(**kwargs)
 
     ####################################################################################
 
-    def _validate_inputs(self, ois_deposits, ois_fras, ois_swaps):
-        """Validate the inputs for each of the Libor products."""
+    def _uses_global_fit(self):
+        return self.global_fit or not Interpolator.suitable_for_bootstrap(
+            self._interp_type
+        )
+
+    ####################################################################################
+
+    def _calibration_node_dates(self):
+        dates = [d.maturity_dt for d in self.used_deposits]
+        dates += [f.maturity_dt for f in self.used_futures]
+        dates += [self._swap_node_date(s) for s in self.used_swaps]
+        dates.sort()
+        if any(b <= a for a, b in zip(dates, dates[1:])):
+            raise FinError("Duplicate calibration node dates: select one instrument per node.")
+        if dates[0] <= self.anchor_dt:
+            raise FinError("Calibration nodes must be after the anchor date.")
+        return [self.anchor_dt] + dates
+
+    ####################################################################################
+
+    @staticmethod
+    def _swap_node_date(swap):
+        return max(swap.fixed_leg.payment_dts[-1],
+                   swap.float_leg.payment_dts[-1])
+
+    ####################################################################################
+
+    def _precompute_swap_flows(self):
+        """Cache times and fixed accruals for swaps with telescoping float legs.
+
+        Delayed payments, floating spreads or non-contiguous accrual periods
+        require the ordinary OIS valuation method instead.
+        """
+        self._swap_flow_cache = []
+
+        for swap in self.used_swaps:
+            fixed = swap.fixed_leg
+            floating = swap.float_leg
+
+            starts = getattr(floating, "start_accrued_dts", [])
+            ends = getattr(floating, "end_accrued_dts", [])
+
+            pay = floating.payment_dts
+
+            eligible = (
+                FAST
+                and len(starts) == len(ends) == len(pay) > 0
+                and starts[0] == swap.effective_dt
+                and starts[0] >= self.anchor_dt
+                and all(a == b for a, b in zip(starts[1:], ends[:-1]))
+                and all(a == b for a, b in zip(ends, pay))
+                and getattr(floating, "spread", None) == 0.0
+                and len(fixed.payment_dts) == len(fixed.year_fracs) > 0
+                and all(dt > self.anchor_dt for dt in fixed.payment_dts)
+                and fixed.notional == floating.notional
+                and getattr(fixed, "principal", 0.0) == 0.0
+                and getattr(floating, "principal", 0.0) == 0.0
+            )
+            if not eligible:
+                self._swap_flow_cache.append(None)
+                continue
+
+            dates = [starts[0], ends[-1], *fixed.payment_dts]
+            times = np.asarray([times_from_dates(self.anchor_dt, dt,
+                               self.curve_dc_type) for dt in dates], dtype=float)
+            accruals = np.asarray(fixed.year_fracs, dtype=float)
+            self._swap_flow_cache.append((times, accruals))
+
+        # All fast swaps share a single vectorised discount-factor evaluation
+        # during global fitting. The matrix contains fixed-leg accrual weights.
+        self._fast_indices = [i for i, c in enumerate(self._swap_flow_cache)
+                              if c is not None]
+
+        if self._fast_indices:
+            self._fast_times = np.unique(np.concatenate([
+                self._swap_flow_cache[i][0] for i in self._fast_indices]))
+            n = len(self._fast_indices)
+            self._fast_annuity = np.zeros((n, len(self._fast_times)))
+            self._fast_start = np.empty(n, dtype=int)
+            self._fast_end = np.empty(n, dtype=int)
+            for row, i in enumerate(self._fast_indices):
+                times, accruals = self._swap_flow_cache[i]
+                idx = np.searchsorted(self._fast_times, times)
+                self._fast_start[row], self._fast_end[row] = idx[:2]
+                np.add.at(self._fast_annuity[row], idx[2:], accruals)
+
+    ####################################################################################
+
+    def _swap_rate_errors(self):
+        """Return par-rate residuals, using cached flows when possible."""
+        out = np.empty(len(self.used_swaps))
+        if self._fast_indices:
+            dfs = self.df_t(self._fast_times)
+            annuity = self._fast_annuity @ dfs
+            rates = (dfs[self._fast_start] - dfs[self._fast_end]) / annuity
+            coupons = np.array([self.used_swaps[i].fixed_leg.cpn
+                                for i in self._fast_indices])
+            out[self._fast_indices] = rates - coupons
+        for i, swap in enumerate(self.used_swaps):
+            if self._swap_flow_cache[i] is None:
+                out[i] = swap.swap_rate(self.anchor_dt, self) - swap.fixed_leg.cpn
+        return out
+
+    ####################################################################################
+
+    def _build_curve_using_least_squares(self, **kwargs):
+        """Fit all non-anchor discount factors simultaneously."""
+        refit = self.check_refit_flag
+
+        # All instruments contribute nodes, irrespective of instrument type.
+        # A flat zero-rate seed avoids the block-order restriction of the
+        # sequential bootstrap when futures and OIS are interleaved.
+        self._df_dts = self._calibration_node_dates()
+        self._times = np.asarray([
+            times_from_dates(self.anchor_dt, dt, self.curve_dc_type)
+            for dt in self._df_dts
+        ], dtype=float)
+
+        if np.any(np.diff(self._times) <= 0.0):
+            raise FinError("Curve node times must be strictly increasing.")
+
+        self._dfs = np.exp(-0.04 * self._times)
+
+        self._interpolator = Interpolator(self._interp_type, **kwargs)
+
+        self.fit(self._times, self._dfs)
+
+        def objective(log_dfs):
+
+            self._dfs[1:] = np.exp(log_dfs)
+
+            self.fit(self._times, self._dfs)
+
+            short_errors = [d.fair_rate(self) - d.deposit_rate
+                            for d in self.used_deposits]
+
+            short_errors += [f.fair_rate(self) - target
+                             for f, target in zip(self.used_futures,
+                                                  self._future_target_rates)]
+
+            return np.concatenate((short_errors, self._swap_rate_errors()))
+
+        result = optimize.least_squares(
+            objective, np.log(self._dfs[1:]),
+            ftol=1e-12, xtol=1e-12, gtol=1e-12, max_nfev=1000,
+        )
+        errors = objective(result.x)
+
+        if (not result.success or not np.all(np.isfinite(errors))
+                or np.max(np.abs(errors)) > SWAP_TOL):
+            raise FinError(f"Global OIS fit failed: {result.message}; "
+                           f"max rate error={np.max(np.abs(errors))*1e4:.8g} bp")
+
+        if refit:
+            self.check_refit(SWAP_TOL, SWAP_TOL)
+
+    ####################################################################################
+
+    def _validate_inputs(self, ois_deposits, ois_futures, ois_swaps):
+        """Validate the OIS calibration instruments."""
 
         num_depos = len(ois_deposits)
-        num_fras = len(ois_fras)
+        num_futures = len(ois_futures)
         num_swaps = len(ois_swaps)
 
         depo_start_dt = self.anchor_dt
         swap_start_dt = self.anchor_dt
 
-        if num_depos + num_fras + num_swaps == 0:
+        if num_depos + num_futures + num_swaps == 0:
             raise FinError("No calibration instruments.")
 
         # Validation of the inputs.
@@ -225,19 +414,18 @@ class OISCurve(DiscountCurve):
         #     raise FinError("Valuation date must not be before first deposit settles.")
 
         # Validation of the inputs.
-        if num_fras > 0:
-            for fra in ois_fras:
-                start_dt = fra.start_dt
-                if start_dt <= self.anchor_dt:
-                    raise FinError("FRAs starts before valuation date")
+        for future in ois_futures:
+            if not isinstance(future, OISFuture):
+                raise FinError("Future is not of type OISFuture")
+            if future.start_dt < self.anchor_dt:
+                raise FinError("Partially realised futures are not supported.")
+            # Validate the quote and volatility.
+            future.fwd_rate()
 
-        if num_fras > 1:
-            prev_dt = ois_fras[0].maturity_dt
-            for fra in ois_fras[1:]:
-                next_dt = fra.maturity_dt
-                if next_dt <= prev_dt:
-                    raise FinError("FRAs must be in increasing maturity")
-                prev_dt = next_dt
+        if num_futures > 1:
+            for a, b in zip(ois_futures, ois_futures[1:]):
+                if b.maturity_dt <= a.maturity_dt:
+                    raise FinError("Futures must be in increasing maturity")
 
         if num_swaps > 0:
 
@@ -258,57 +446,36 @@ class OISCurve(DiscountCurve):
         if num_swaps > 1:
 
             # Swaps must be increasing in tenor/maturity
-            prev_dt = ois_swaps[0].maturity_dt
+            prev_dt = self._swap_node_date(ois_swaps[0])
             for swap in ois_swaps[1:]:
-                next_dt = swap.maturity_dt
+                next_dt = self._swap_node_date(swap)
                 if next_dt <= prev_dt:
                     raise FinError("Swaps must be in increasing maturity")
                 prev_dt = next_dt
 
-        # TODO: REINSTATE THESE CHECKS ?
-        # Swaps must have same cash flows for linear swap bootstrap to work
-        #            longest_swap = ois_swaps[-1]
-        #            longest_swap_cpn_dates = longest_swap.adjusted_fixed_dts
-        #            for swap in ois_swaps[0:-1]:
-        #                swap_cpn_dts = swap.adjusted_fixed_dts
-        #                num_flows = len(swap_cpn_dts)
-        #                for i_flow in range(0, num_flows):
-        #                    if swap_cpn_dts[i_flow] != longest_swap_cpn_dates[i_flow]:
-        #                     raise FinError("Swap cpns are not on the same date grid.")
+        if not self._uses_global_fit():
+            if num_depos and num_futures:
+                if ois_futures[0].maturity_dt <= ois_deposits[-1].maturity_dt:
+                    raise FinError("First future must mature after last deposit.")
 
-        #######################################################################
-        # Now we have ensure they are in order check for overlaps and the like
-        #######################################################################
+            if num_swaps > 0:
 
-        last_deposit_maturity_dt = Date(1, 1, 1900)
-        first_fra_maturity_dt = Date(1, 1, 1900)
-        last_fra_maturity_dt = Date(1, 1, 1900)
+                if num_futures > 0:
+                    last_short_dt = ois_futures[-1].maturity_dt
 
-        if num_depos > 0:
-            last_deposit_maturity_dt = ois_deposits[-1].maturity_dt
+                elif num_depos > 0:
+                    last_short_dt = ois_deposits[-1].maturity_dt
 
-        if num_fras > 0:
-            first_fra_maturity_dt = ois_fras[0].maturity_dt
-            last_fra_maturity_dt = ois_fras[-1].maturity_dt
+                else:
+                    last_short_dt = self.anchor_dt
 
-        first_swap_maturity_dt = None
+                first_swap_dt = self._swap_node_date(ois_swaps[0])
 
-        if num_swaps > 0:
-            first_swap_maturity_dt = ois_swaps[0].maturity_dt
-
-        if num_fras > 0 and num_swaps > 0:
-            if first_swap_maturity_dt <= last_fra_maturity_dt:
-                raise FinError("First Swap must mature after last FRA ends")
-
-        if num_depos > 0 and num_fras > 0:
-            if first_fra_maturity_dt <= last_deposit_maturity_dt:
-                #                print("FRA Maturity Date:", first_fra_maturity_dt)
-                #                print("Last Deposit Date:", last_deposit_maturity_dt)
-                raise FinError("First FRA must end after last Deposit")
-
-        if num_fras > 0 and num_swaps > 0:
-            if first_swap_maturity_dt <= last_fra_maturity_dt:
-                raise FinError("First Swap must mature after last FRA")
+                if first_swap_dt <= last_short_dt:
+                    raise FinError(
+                        "First OIS curve node must be after "
+                        "last deposit or futures maturity."
+                    )
 
         if swap_start_dt > self.anchor_dt:
 
@@ -327,24 +494,18 @@ class OISCurve(DiscountCurve):
 
         # Now determine which instruments are used
         self.used_deposits = ois_deposits
-        self.used_fras = ois_fras
+        self.used_futures = ois_futures
         self.used_swaps = ois_swaps
-
-        # Need the floating leg basis for the curve
-        # if len(self.used_swaps) > 0:
-        #    self.accrual_dc_type = ois_swaps[0].float_leg.accrual_dc_type
-        # else:
-        #    self.accrual_dc_type = None
 
     ####################################################################################
 
-    def _build_curve_using_1d_solver(self):
+    def _build_curve_using_1d_solver(self, **kwargs):
         """Construct the discount curve using a bootstrap approach. This is
         the non-linear slower method that allows the user to choose a number
         of interpolation approaches between the swap rates and other rates. It
         involves the use of a solver."""
 
-        self._interpolator = Interpolator(self._interp_type)
+        self._interpolator = Interpolator(self._interp_type, **kwargs)
         self._times = np.array([])
         self._dfs = np.array([])
         curve_dc_type = self.curve_dc_type
@@ -356,60 +517,78 @@ class OISCurve(DiscountCurve):
         self._dfs = np.append(self._dfs, df_mat)
         self.fit(self._times, self._dfs)
 
+        self._df_dts = [self.anchor_dt]
+
         for depo in self.used_deposits:
-            df_settle = self.df(depo.start_dt)
-            df_mat = depo.maturity_df() * df_settle
+            t_set = times_from_dates(self.anchor_dt, depo.start_dt, curve_dc_type)
             t_mat = times_from_dates(self.anchor_dt, depo.maturity_dt, curve_dc_type)
-            #            t_mat = (depo.maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-            self._times = np.append(self._times, t_mat)
-            self._dfs = np.append(self._dfs, df_mat)
-            self.fit(self._times, self._dfs)
-
-        old_t_mat = t_mat
-
-        for fra in self.used_fras:
-
-            #            t_set = (fra.start_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-            #            t_mat = (fra.maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-
-            t_set = times_from_dates(self.anchor_dt, fra.start_dt, curve_dc_type)
-            t_mat = times_from_dates(self.anchor_dt, fra.maturity_dt, curve_dc_type)
-
-            # if both dates are after the previous FRA/FUT then need to
-            # solve for 2 discount factors simultaneously using root search
-
-            if t_set < old_t_mat and t_mat > old_t_mat:
-                df_mat = fra.maturity_df(self)
+            if t_set <= self._times[-1]:
+                df_mat = depo.maturity_df() * self.df(depo.start_dt)
                 self._times = np.append(self._times, t_mat)
                 self._dfs = np.append(self._dfs, df_mat)
             else:
                 self._times = np.append(self._times, t_mat)
                 self._dfs = np.append(self._dfs, df_mat)
-                argtuple = (self, self.anchor_dt, fra)
-                df_mat = optimize.newton(
-                    _g,
-                    x0=df_mat,
-                    fprime=None,
-                    args=argtuple,
-                    tol=SWAP_TOL,
-                    maxiter=50,
-                    fprime2=None,
-                )
 
-        for swap in self.used_swaps:
+                def deposit_objective(df):
+                    if not np.isfinite(df) or df <= 0.0:
+                        return 1e10
+                    self.set_last_df(df)
+                    self.fit(self._times, self._dfs)
+                    return self.df(depo.maturity_dt) / self.df(depo.start_dt) - depo.maturity_df()
+                df_mat = optimize.newton(deposit_objective, x0=df_mat,
+                                         tol=SWAP_TOL, maxiter=100)
+                self.set_last_df(df_mat)
+            self.fit(self._times, self._dfs)
+
+            self._df_dts.append(depo.maturity_dt)
+
+        for future, target in zip(self.used_futures, self._future_target_rates):
+            t_set = times_from_dates(self.anchor_dt, future.start_dt,
+                                     curve_dc_type)
+            t_mat = times_from_dates(self.anchor_dt, future.maturity_dt,
+                                     curve_dc_type)
+            if t_mat <= self._times[-1]:
+                raise FinError("Future node must extend the curve.")
+
+            if t_set <= self._times[-1]:
+                # The start discount factor is already determined by a
+                # local, extension-preserving interpolator.
+                df_mat = self.df(future.start_dt) / (
+                    1.0 + future.accrual_factor * target)
+                self._times = np.append(self._times, t_mat)
+                self._dfs = np.append(self._dfs, df_mat)
+            else:
+                # The start DF also depends on the new maturity node.
+                self._times = np.append(self._times, t_mat)
+                self._dfs = np.append(self._dfs, df_mat)
+                df_mat = optimize.newton(
+                    _g, x0=df_mat, args=(self, future, target),
+                    tol=SWAP_TOL, maxiter=100)
+                self.set_last_df(df_mat)
+
+            self.fit(self._times, self._dfs)
+            self._df_dts.append(future.maturity_dt)
+
+        for i, swap in enumerate(self.used_swaps):
             # I use the last_payment_dt in case a date has been adjusted fwd
             # over a holiday as the maturity date is usually not adjusted CHECK
-            maturity_dt = swap.fixed_leg.payment_dts[-1]
+            maturity_dt = self._swap_node_date(swap)
             #            t_mat = (maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
             t_mat = times_from_dates(self.anchor_dt, maturity_dt, curve_dc_type)
 
             self._times = np.append(self._times, t_mat)
             self._dfs = np.append(self._dfs, df_mat)
 
-            argtuple = (self, self.anchor_dt, swap)
+            if self._swap_flow_cache[i] is not None:
+                objective = _f_fast
+                argtuple = (self, i)
+            else:
+                objective = _f
+                argtuple = (self, self.anchor_dt, swap)
 
             df_mat = optimize.newton(
-                _f,
+                objective,
                 x0=df_mat,
                 fprime=None,
                 args=argtuple,
@@ -419,247 +598,99 @@ class OISCurve(DiscountCurve):
                 full_output=False,
             )
 
-        if self.check_refit_flag is True:
-            self.check_refit(SWAP_TOL, 1e-5)
-
-    ####################################################################################
-
-    def _build_curve_linear_swap_rate_interpolation(self):
-        """Construct the discount curve using a bootstrap approach. This is
-        the linear swap rate method that is fast and exact as it does not
-        require the use of a solver. It is also market standard."""
-
-        self._interpolator = Interpolator(self._interp_type)
-        self._times = np.array([])
-        self._dfs = np.array([])
-        curve_dc_type = self.curve_dc_type
-
-        # time zero is now.
-        t_mat = 0.0
-        df_mat = 1.0
-        self._times = np.append(self._times, 0.0)
-        self._dfs = np.append(self._dfs, df_mat)
-
-        for depo in self.used_deposits:
-            df_settle = self.df(depo.start_dt)
-            df_mat = depo.maturity_df() * df_settle
-            t_mat = times_from_dates(self.anchor_dt, depo.maturity_dt, curve_dc_type)
-            #            t_mat = (depo.maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-            self._times = np.append(self._times, t_mat)
-            self._dfs = np.append(self._dfs, df_mat)
-            self._interpolator.fit(self._times, self._dfs)
-
-        old_t_mat = t_mat
-
-        for fra in self.used_fras:
-
-            #            t_set = (fra.start_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-            #            t_mat = (fra.maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-
-            t_set = times_from_dates(self.anchor_dt, fra.start_dt, curve_dc_type)
-            t_mat = times_from_dates(self.anchor_dt, fra.maturity_dt, curve_dc_type)
-
-            # if both dates are after the previous FRA/FUT then need to
-            # solve for 2 discount factors simultaneously using root search
-
-            if t_set < old_t_mat and t_mat > old_t_mat:
-                df_mat = fra.maturity_df(self)
-                self._times = np.append(self._times, t_mat)
-                self._dfs = np.append(self._dfs, df_mat)
-                self.fit(self._times, self._dfs)
-            else:
-                self._times = np.append(self._times, t_mat)
-                self._dfs = np.append(self._dfs, df_mat)
-                self.fit(self._times, self._dfs)
-
-                argtuple = (self, self.anchor_dt, fra)
-                df_mat = optimize.newton(
-                    _g,
-                    x0=df_mat,
-                    fprime=None,
-                    args=argtuple,
-                    tol=SWAP_TOL,
-                    maxiter=50,
-                    fprime2=None,
-                )
-
-        if len(self.used_swaps) == 0:
-            if self.check_refit_flag is True:
-                self.check_refit(SWAP_TOL, 1e-5)
-            return
-
-        #######################################################################
-        # ADD SWAPS TO CURVE
-        #######################################################################
-
-        # Find where the FRAs and Depos go up to as this bit of curve is done
-        found_start = False
-        last_dt = self.anchor_dt
-        if len(self.used_deposits) != 0:
-            last_dt = self.used_deposits[-1].maturity_dt
-
-        if len(self.used_fras) != 0:
-            last_dt = self.used_fras[-1].maturity_dt
-
-        # We use the longest swap assuming it has a superset of ALL of the
-        # swap flow dates used in the curve construction
-        longest_swap = self.used_swaps[-1]
-        cpn_dts = longest_swap.adjusted_fixed_dts
-        num_flows = len(cpn_dts)
-
-        # Find where first cpn without discount factor starts
-        start_index = 0
-        for i in range(0, num_flows):
-            if cpn_dts[i] > last_dt:
-                start_index = i
-                found_start = True
-                break
-
-        if found_start is False:
-            raise FinError("Found start is false. Swaps payments inside FRAs")
-
-        swap_rates = []
-        swap_times = []
-
-        # I use the last cpn date for the swap rate interpolation as this
-        # may be different from the maturity date due to a holiday adjustment
-        # and the swap rates need to align with the cpn payment dates
-        for swap in self.used_swaps:
-            swap_rate = swap.fixed_cpn
-            maturity_dt = swap.adjusted_fixed_dts[-1]
-            #            t_swap = (maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-            t_swap = times_from_dates(self.anchor_dt, maturity_dt, curve_dc_type)
-            swap_times.append(t_swap)
-            swap_rates.append(swap_rate)
-
-        interpolated_swap_rates = [0.0]
-        interpolated_swap_times = [0.0]
-
-        for dt in cpn_dts[1:]:
-            #            swap_time = (dt - self.anchor_dt) / G_DAYS_IN_YEAR
-            swap_time = times_from_dates(self.anchor_dt, dt, curve_dc_type)
-            swap_rate = np.interp(swap_time, swap_times, swap_rates)
-            interpolated_swap_rates.append(swap_rate)
-            interpolated_swap_times.append(swap_time)
-
-        # Do I need this line ?
-        interpolated_swap_rates[0] = interpolated_swap_rates[1]
-        accrual_factors = longest_swap.fixed_year_fracs
-
-        acc = 0.0
-        df = 1.0
-        pv01 = 0.0
-        df_settle = self.df(longest_swap.start_dt)
-
-        for i in range(1, start_index):
-            dt = cpn_dts[i]
-            df = self.df(dt)
-            acc = accrual_factors[i - 1]
-            pv01 += acc * df
-
-        for i in range(start_index, num_flows):
-
-            dt = cpn_dts[i]
-            t_mat = times_from_dates(self.anchor_dt, dt, curve_dc_type)
-            #            t_mat = (dt - self.anchor_dt) / G_DAYS_IN_YEAR
-            swap_rate = interpolated_swap_rates[i]
-            acc = accrual_factors[i - 1]
-            pv01_end = acc * swap_rate + 1.0
-
-            df_mat = (df_settle - swap_rate * pv01) / pv01_end
-
-            self._times = np.append(self._times, t_mat)
-            self._dfs = np.append(self._dfs, df_mat)
+            self.set_last_df(df_mat)
             self.fit(self._times, self._dfs)
 
-            pv01 += acc * df_mat
+            self._df_dts.append(maturity_dt)
 
         if self.check_refit_flag is True:
-            self.check_refit(SWAP_TOL, 1e-5)
+            self.check_refit(SWAP_TOL, SWAP_TOL)
 
     ####################################################################################
 
-    def check_refit(self, fra_tol, swap_tol):
-        """Ensure that the OIS curve refits its calibration instruments.
-        We omit deposits as these are fitted exactly in the bootstrap."""
+    def check_refit(self, future_tol, swap_tol):
+        """Ensure the OIS curve reprices its calibration instruments."""
 
-        for fra in self.used_fras:
-            v = fra.value(self.anchor_dt, self) / fra.notional
-            if abs(v) > fra_tol:
-                #                print("Value", v)
-                raise FinError("FRA not repriced.")
+        for depo in self.used_deposits:
+
+            df_start = self.df(depo.start_dt)
+            df_end = self.df(depo.maturity_dt)
+
+            residual = df_end / df_start - depo.maturity_df()
+
+            if not np.isfinite(residual) or abs(residual) > future_tol:
+                raise FinError(
+                    f"Deposit not repriced: {depo.maturity_dt}, "
+                    f"residual={residual:.12e}"
+                )
+
+        for future in self.used_futures:
+            target = future.fwd_rate(self.anchor_dt, future.futures_price,
+                                     future.volatility)
+            residual = future.fair_rate(self) - target
+            if not np.isfinite(residual) or abs(residual) > future_tol:
+                raise FinError(
+                    f"Future not repriced: {future.maturity_dt}, "
+                    f"rate residual={residual:.12e}"
+                )
 
         for swap in self.used_swaps:
-            # Use the same single-curve valuation as the bootstrap objective.
-            v = swap.value(self.anchor_dt, self)
-            v = v / swap.fixed_leg.notional
-            if abs(v) > swap_tol:
-                swap.print_fixed_leg_pv()
-                swap.print_float_leg_pv()
-                raise FinError("Swap not repriced.")
+
+            v = swap.value(self.anchor_dt, self, None)
+            v /= swap.fixed_leg.notional
+
+            if not np.isfinite(v) or abs(v) > swap_tol:
+                raise FinError(
+                    f"OIS not repriced: {swap.maturity_dt}, "
+                    f"residual={v:.12e}"
+                )
 
     ####################################################################################
 
-    # def overnight_rate(self,
-    #                   settle_dt: Date,
-    #                   start_dt: Date,
-    #                   maturity_dt: Union[Date, list],
-    #                   dc_type: DayCountTypes=DayCountTypes.THIRTY_E_360):
-    #     """ get a vector of dates and values for the overnight rate implied by
-    #     the OIS rate term structure. """
+    def log_curve(self, level=3):
+        """Print out the details of the OIS curve."""
 
-    #     # Note that this function does not call the IborSwap class to
-    #     # calculate the swap rate since that will create a circular dependency.
-    #     # I therefore recreate the actual calculation of the swap rate here.
+        log_section("OIS Curve")
 
-    #     if isinstance(maturity_dt, Date):
-    #         maturity_dts = [maturity_dt]
-    #     else:
-    #         maturity_dts = maturity_dt
+        log_value(
+            "Anchor Date", self.anchor_dt,
+            "Curve Day Count", self.curve_dc_type,
+            level=1,
+        )
 
-    #     overnightRates = []
+        log_table(
+            "Type",
+            "Start Date",
+            "End Date",
+            "Rate (%)",
+            level=2,
+        )
 
-    #     df_value_dt = self.df(settle_dt)
+        for depo in self.used_deposits:
+            log_row("DEPOSITS", depo.start_dt, depo.maturity_dt, depo.deposit_rate*100)
 
-    #     for maturity_dt in maturity_dts:
+        for future in self.used_futures:
+            rate = future.fwd_rate(self.anchor_dt, future.futures_price,
+                                   future.volatility)
+            log_row("FUTURES", future.start_dt, future.maturity_dt, rate*100)
 
-    #         schedule = FinSchedule(start_dt,
-    #                                maturity_dt,
-    #                                freq_type)
+        for swap in self.used_swaps:
+            log_row("OIS", swap.effective_dt, swap.maturity_dt, swap.fixed_leg.cpn*100)
 
-    #         flow_dts = schedule.generate()
-    #         flow_dts[0] = start_dt
+        log_table(
+            "Date",
+            "Time (Years)",
+            "Discount Factor",
+            level=3,
+        )
 
-    #         day_counter = FinDayCount(dc_type)
-    #         prev_dt = flow_dts[0]
-    #         pv01 = 0.0
-    #         df = 1.0
-
-    #         for next_dt in flow_dts[1:]:
-    #             if next_dt > settle_dt:
-    #                 df = self.df(next_dt) / df_value_dt
-    #                 alpha = day_counter.year_frac(prev_dt, next_dt)[0]
-    #                 pv01 += alpha * df
-
-    #             prev_dt = next_dt
-
-    #         if abs(pv01) < G_SMALL:
-    #             par_rate = None
-    #         else:
-    #             df_start = self.df(start_dt)
-    #             par_rate = (df_start - df) / pv01
-
-    #         par_rates.append(par_rate)
-
-    #     if isinstance(maturity_dt, Date):
-    #         return par_rates[0]
-    #     else:
-    #         return par_rates
+        for dt, t, df in zip(self._df_dts, self._times, self._dfs):
+            log_row(dt, t, df)
 
     ####################################################################################
 
     def __repr__(self):
-        """Print out the details of the Libor curve."""
+        """Print out the details of the OIS curve."""
 
         s = label_to_string("OBJECT TYPE", type(self).__name__)
         s += label_to_string("VALUATION DATE", self.anchor_dt)
@@ -668,12 +699,12 @@ class OISCurve(DiscountCurve):
             s += label_to_string("DEPOSIT", "")
             s += depo.__repr__()
 
-        for fra in self.used_fras:
-            s += label_to_string("FRA", "")
-            s += fra.__repr__()
+        for future in self.used_futures:
+            s += label_to_string("FUTURE", "")
+            s += future.__repr__()
 
         for swap in self.used_swaps:
-            s += label_to_string("SWAP", "")
+            s += label_to_string("OIS", "")
             s += swap.__repr__()
 
         num_points = len(self._times)

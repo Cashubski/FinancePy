@@ -1,5 +1,6 @@
 # Copyright (C) 2018, 2019, 2020 Dominic O'Kane
 
+import numpy as np
 import matplotlib.pyplot as plt
 from ...market.curves.interpolator import InterpTypes, Interpolator
 from ...utils.helpers import check_argument_types
@@ -13,7 +14,7 @@ from ...utils.error import FinError
 from ...utils.frequency import FrequencyTypes
 from typing import Union
 
-import numpy as np
+from ...utils.valuation_log import log_value, log_table, log_row
 
 
 # TODO: Fix up __repr__ function
@@ -65,7 +66,7 @@ class ZeroRatesDiscountCurve(DiscountCurve):
         self.freq_type = freq_type
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         if zero_dts[0] < anchor_dt:
             raise FinError("Zero rate dates must be on or after the valuation date.")
@@ -85,13 +86,13 @@ class ZeroRatesDiscountCurve(DiscountCurve):
         if zero_times[0] > 0.0:
             self._times = np.concatenate(([0.0], zero_times))
             self._dfs = np.concatenate(([1.0], dfs))
-            self._df_dates = [anchor_dt] + list(zero_dts)
+            self._df_dts = [anchor_dt] + list(zero_dts)
             self._zero_dts = [anchor_dt] + list(zero_dts)
             self._zero_rates = np.concatenate(([np.nan], zero_rates))
         else:
             self._times = zero_times
             self._dfs = dfs
-            self._df_dates = list(zero_dts)
+            self._df_dts = list(zero_dts)
             self._zero_dts = list(zero_dts)
             self._zero_rates = zero_rates
 
@@ -131,7 +132,7 @@ class ZeroRatesDiscountCurve(DiscountCurve):
         times: np.ndarray = None,
         ymin: float = None,
         ymax: float = None,
-        filename: str = None,
+        filename: str = ""
     ):
         """Display discount curve."""
 
@@ -193,16 +194,48 @@ class ZeroRatesDiscountCurve(DiscountCurve):
 
     ###########################################################################
 
+    def log_curve(self, level=2):
+
+        log_value(
+            #            "Object Type", type(self).__name__,
+            "Anchor Date", self.anchor_dt,
+            "Interpolation Type", self._interp_type.name,
+            "Curve Day Count", self.curve_dc_type.name,
+            "Compounding Frequency", self.freq_type.name,
+            level=2,
+        )
+
+        log_table(
+            "Maturity Date",
+            "Zero Rate",
+            level=3,
+        )
+
+        for dt, rate in zip(self._zero_dts[1:], self._zero_rates[1:]):
+            log_row(dt, rate*100)
+
+        log_table(
+            "Maturity Date",
+            "Time (Years)",
+            "Discount Factor",
+            level=3,
+        )
+
+        for dt, t, df in zip(self._df_dts, self._times, self._dfs):
+            log_row(dt, t, df)
+
+    ###########################################################################
+
     def __repr__(self):
 
         s = label_to_string("OBJECT TYPE", type(self).__name__)
         s += label_to_string("ZERO RATE FREQUENCY", self.freq_type)
         s += label_to_string("DATES", "ZERO RATES")
 
-        for dt, rate in zip(self._zero_dts, self._zero_rates):
+        for dt, rate in zip(self._zero_dts[1:], self._zero_rates[1:]):
             s += label_to_string(str(dt), f"{rate:12.8f}")
 
-        s += label_to_string("CURVE DC_TYPE", self.curve_dc_type)
+        s += label_to_string("CURVE DC_TYPE", self.curve_dc_type.name)
 
         s += "\n"
         s += super().__repr__()

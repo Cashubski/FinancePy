@@ -24,7 +24,7 @@ START_DATE = Date(15, 1, 2027)
 def make_swap(m, frequency, periods):
     return IborSwap(START_DATE, START_DATE.add_months(periods * (12 // m)),
                     SwapTypes.PAY, 0.04, frequency, DayCountTypes.THIRTY_E_360,
-                    bd_type=BusDayAdjustTypes.NONE)
+                    bus_day_adjust_type=BusDayAdjustTypes.NONE)
 
 
 @pytest.mark.parametrize('m,frequency', FREQUENCIES)
@@ -45,8 +45,8 @@ def test_three_payments_at_positive_rate(m, frequency):
 @pytest.mark.parametrize('side', [SwapTypes.PAY, SwapTypes.RECEIVE])
 def test_one_payment_cash_swaption_has_positive_black_value(side):
     option = IborSwaption(VALUE_DATE, START_DATE, START_DATE.add_years(1), side,
-                         0.04, FrequencyTypes.ANNUAL, DayCountTypes.THIRTY_E_360,
-                         notional=1e6, bd_type=BusDayAdjustTypes.NONE)
+                          0.04, FrequencyTypes.ANNUAL, DayCountTypes.THIRTY_E_360,
+                          notional=1e6, bus_day_adjust_type=BusDayAdjustTypes.NONE)
     curve = FlatDiscountCurve(VALUE_DATE, 0.03)
     # ATM Black price: F * (2*Phi(sigma*sqrt(T)/2)-1), for T=1.
     black_price = 0.04 * math.erf(0.25 / (2 * math.sqrt(2)))

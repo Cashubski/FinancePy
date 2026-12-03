@@ -16,10 +16,8 @@ from financepy.market.curves.ns_discount_curve import NSDiscountCurve
 from financepy.market.curves.flat_discount_curve import FlatDiscountCurve
 from financepy.market.curves.discount_curve import DiscountCurve
 from financepy.market.curves.interpolator import InterpTypes
-from financepy.utils.date_format import set_date_format, DateFormatTypes
 from financepy.utils.date import Date
 from financepy.utils.frequency import FrequencyTypes
-from financepy.utils.compounding import CompoundingTypes
 from financepy.utils.day_count import DayCountTypes
 
 from FinTestCases import FinTestCases, global_test_case_mode
@@ -112,9 +110,9 @@ def test_fin_discount_curves():
                 fwd_maturity_dt,
                 tenor,
                 accrual_dc_type,
-                CompoundingTypes.CONTINUOUS,
+                FrequencyTypes.CONTINUOUS,
             )
-            mm_fwd = curve.fwd_rate(fwd_maturity_dt, tenor)
+            mm_fwd = curve.fwd_rate(fwd_maturity_dt, tenor, accrual_dc_type, FrequencyTypes.SIMPLE_INTEREST)
             swap_rate = curve.swap_rate(value_dt, fwd_maturity_dt)
             df = curve.df(fwd_maturity_dt)
 
@@ -144,7 +142,7 @@ def test_fin_discount_curves():
         tenor = "3M"
         zero_rate = curve.zero_rate(fwd_maturity_dts)
         fwd = curve.fwd_rate_inst(fwd_maturity_dts)
-        fwd_rate = curve.fwd_rate(fwd_maturity_dts, tenor)
+        fwd_rate = curve.fwd_rate(fwd_maturity_dts, tenor, accrual_dc_type, FrequencyTypes.SIMPLE_INTEREST)
         swap_rate = curve.swap_rate(value_dt, fwd_maturity_dts)
         df = curve.df(fwd_maturity_dts)
 
