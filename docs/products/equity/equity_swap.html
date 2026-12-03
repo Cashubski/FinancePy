@@ -308,9 +308,9 @@ financepy.products.equity.equity_swap
     rate_dc_type: DayCountTypes = &lt;DayCountTypes.ACT_360: 8&gt;,
     rate_spread: float = 0.0,
     rate_payment_lag: int = 0,
-    cal_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
-    dg_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    calendar_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
     end_of_month: bool = False,
 ) -&gt; None</code>
 
@@ -351,13 +351,19 @@ value(
     dividend_curve: DiscountCurve = None,
     current_price: float = None,
     first_fixing_rate: float = None,
+    current_reset_price: float = None,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Value the Equity swap on a valuation date.</div>
+<div class="docstring">Value the equity swap on a valuation date.
+
+current_price is required after the effective date. For the current
+period, current_reset_price is the equity level at the reset date. The
+strike supplies the first reset fixing; later fixings are required
+when valuing between reset dates.</div>
 
 </div>
 

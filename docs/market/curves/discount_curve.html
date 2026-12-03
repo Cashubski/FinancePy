@@ -296,7 +296,7 @@ financepy.market.curves.discount_curve
 
 <code>DiscountCurve(
     anchor_dt: Date,
-    df_dates: list = None,
+    df_dts: list = None,
     df_values: list | numpy.ndarray = None,
     interp_type: InterpTypes = &lt;InterpTypes.FLAT_FWD_RATES: 1&gt;,
     curve_dc_type: DayCountTypes = &lt;DayCountTypes.ACT_365F: 7&gt;,
@@ -410,18 +410,18 @@ fwd_rate(
     start_dt: list | financepy.utils.date.Date,
     date_or_tenor: Date | str | list,
     accrual_dc_type: DayCountTypes = &lt;DayCountTypes.ACT_360: 8&gt;,
-    comp_type: CompoundingTypes = &lt;CompoundingTypes.MMKT: 1&gt;,
-    freq_type: FrequencyTypes = None,
+    freq_type: FrequencyTypes = &lt;FrequencyTypes.SIMPLE_INTEREST: 0&gt;,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Simple-compounded forward rate between dates.
+<div class="docstring">Forward rate between dates with specified compounding.
 
-accrual_dc_type is used for the forward accrual denominator.
-self.curve_dc_type is used for curve time conversion / interpolation.</div>
+The accrual day-count convention determines the forward
+period length. The curve day-count convention determines
+the numerical times used to obtain discount factors.</div>
 
 </div>
 
@@ -438,7 +438,6 @@ fwd_rate_t(
     start_t: float | list | numpy.ndarray,
     end_t: float | list | numpy.ndarray,
     accrual: float | list | numpy.ndarray = None,
-    comp_type: CompoundingTypes = &lt;CompoundingTypes.MMKT: 1&gt;,
     freq_type: FrequencyTypes = None,
 )
 </code>
@@ -890,7 +889,7 @@ plot(
     times: numpy.ndarray = None,
     ymin: float = None,
     ymax: float = None,
-    filename: str = None,
+    filename: str = &#x27;&#x27;,
 )
 </code>
 
@@ -898,6 +897,27 @@ plot(
 
 
 <div class="docstring">Display discount curve.</div>
+
+</div>
+
+<div class="member">
+
+<h4>log_curve</h4>
+
+
+<div class="signature">
+
+<code>
+log_curve(
+    self,
+    level = 2,
+)
+</code>
+
+</div>
+
+
+<p><em>No description available.</em></p>
 
 </div>
 

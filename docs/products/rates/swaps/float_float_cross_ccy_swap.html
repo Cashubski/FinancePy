@@ -303,9 +303,9 @@ financepy.products.rates.swaps.float_float_cross_ccy_swap
     float_rec_dc_type: DayCountTypes = &lt;DayCountTypes.THIRTY_E_360: 2&gt;,
     basis_swap_spread: float = 0.0,
     notional: float = 1000000,
-    cal_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
-    dg_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    calendar_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
 )</code>
 
 </div>
@@ -347,39 +347,10 @@ value(
 </div>
 
 
-<div class="docstring">Value the LIBOR basis swap on a value date given a single Ibor
-discount curve and each of the index discount for the two floating legs
-of the swap.</div>
-
-</div>
-
-<div class="member">
-
-<h4>float_leg_value</h4>
-
-
-<div class="signature">
-
-<code>
-float_leg_value(
-    self,
-    value_dt,
-    discount_curve,
-    index_curve,
-    first_fixing_rate = None,
-    principal = 0.0,
-)
-</code>
-
-</div>
-
-
-<div class="docstring">Value the floating leg with payments from an index curve and
-discounting based on a supplied discount curve. The valuation date can
-be the today date. In this case the price of the floating leg will not
-be par (assuming we added on a principal repayment). This is only the
-case if we set the valuation date to be the swap&#x27;s actual settlement
-date.</div>
+<div class="docstring">Value the basis swap on a value date given a discount curve and an
+index curve for each of the two floating legs. The basis swap spread
+is added to the floating rate on the received leg. The value is the
+PV of the received leg less the PV of the paid leg.</div>
 
 </div>
 
@@ -393,15 +364,16 @@ date.</div>
 <code>
 print_float_leg_pv(
     self,
+    leg_type: SwapTypes = &lt;SwapTypes.PAY: 1&gt;,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Prints the floating leg dates, accrual factors, discount factors,
-forward libor rates, implied cash amounts, their present value and
-their cumulative PV using the last valuation performed.</div>
+<div class="docstring">Prints the dates, accrual factors, discount factors, forward rates,
+implied cash amounts, their present value and their cumulative PV for
+the paid or received floating leg using the last valuation.</div>
 
 </div>
 

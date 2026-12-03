@@ -295,9 +295,9 @@ financepy.utils.date
 <div class="signature">
 
 <code>Date(
-    d,
-    m,
-    y,
+    d: &#x27;int&#x27;,
+    m: &#x27;int&#x27;,
+    y: &#x27;int&#x27;,
     hh = 0,
     mm = 0,
     ss = 0,
@@ -586,6 +586,100 @@ add_weekdays(
 that only weekends are taken into account. Other Holidays are not. If
 you want to include regional holidays then use add_business_days from
 the FinCalendar class.</div>
+
+</div>
+
+<div class="member">
+
+<h4>add_business_days</h4>
+
+
+<div class="signature">
+
+<code>
+add_business_days(
+    self,
+    num_days: &#x27;int&#x27;,
+    calendar_type,
+) -&gt; &#x27;Date&#x27;
+</code>
+
+</div>
+
+
+<div class="docstring">Advance by business days using the specified calendar.
+
+Weekends and market holidays are excluded.
+Negative offsets move backwards.</div>
+
+</div>
+
+<div class="member">
+
+<h4>add_weeks_business</h4>
+
+
+<div class="signature">
+
+<code>
+add_weeks_business(
+    self,
+    num_weeks: &#x27;int&#x27;,
+    calendar_type = None,
+    bus_day_adjust = None,
+) -&gt; &#x27;Date&#x27;
+</code>
+
+</div>
+
+
+<div class="docstring">Add calendar weeks, then adjust to a business day.</div>
+
+</div>
+
+<div class="member">
+
+<h4>add_months_business</h4>
+
+
+<div class="signature">
+
+<code>
+add_months_business(
+    self,
+    num_months: &#x27;int&#x27;,
+    calendar_type = None,
+    bus_day_adjust = None,
+) -&gt; &#x27;Date&#x27;
+</code>
+
+</div>
+
+
+<div class="docstring">Add months and adjust using the specified calendar to end on business day.</div>
+
+</div>
+
+<div class="member">
+
+<h4>add_years_business</h4>
+
+
+<div class="signature">
+
+<code>
+add_years_business(
+    self,
+    num_years: &#x27;int&#x27;,
+    calendar_type = None,
+    bus_day_adjust = None,
+) -&gt; &#x27;Date&#x27;
+</code>
+
+</div>
+
+
+<div class="docstring">Add calendar years, then adjust to a business day.</div>
 
 </div>
 

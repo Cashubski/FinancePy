@@ -333,6 +333,35 @@ normal_vol(
 
 <div class="member">
 
+<h4>value</h4>
+
+
+<div class="signature">
+
+<code>
+value(
+    self,
+    forward: &#x27;float&#x27;,
+    strike: &#x27;float&#x27;,
+    expiry: &#x27;float&#x27;,
+    df: &#x27;float&#x27;,
+    call_or_put: &#x27;OptionTypes&#x27;,
+) -&gt; &#x27;float&#x27;
+</code>
+
+</div>
+
+
+<div class="docstring">Price a scalar European call or put using the SABR normal vol.
+
+Rates may be negative. Expiry is in years, and df discounts the
+payoff. This uses the implied-volatility approximation, not an exact
+numerical solution of the SABR model.</div>
+
+</div>
+
+<div class="member">
+
 <h4>calibrate</h4>
 
 

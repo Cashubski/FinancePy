@@ -361,11 +361,7 @@ build_curve(
 </div>
 
 
-<div class="docstring">Build curve based on interpolation.
-
-Not all interpolators are suitable for the bootstrap/1d solver, only those
-that are local,
-where the value of df[i] does not affect discount factors for t&lt;=t[i-1]</div>
+<div class="docstring">Build curve based on interpolation.</div>
 
 </div>
 
@@ -423,6 +419,27 @@ check_refit(
 <code>
 print_calibration_instruments(
     self,
+)
+</code>
+
+</div>
+
+
+<div class="docstring">Print out the details of the Ibor curve.</div>
+
+</div>
+
+<div class="member">
+
+<h4>log_curve</h4>
+
+
+<div class="signature">
+
+<code>
+log_curve(
+    self,
+    level = 3,
 )
 </code>
 

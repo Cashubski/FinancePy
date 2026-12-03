@@ -304,9 +304,9 @@ financepy.products.equity.equity_swap_leg
     quantity: float = 1.0,
     payment_lag: int = 0,
     return_type: ReturnTypes = &lt;ReturnTypes.TOTAL_RETURN: 1&gt;,
-    cal_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
-    dg_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    calendar_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
     end_of_month: bool = False,
 ) -&gt; None</code>
 
@@ -357,6 +357,7 @@ value(
     index_curve: DiscountCurve,
     dividend_curve: DiscountCurve = None,
     current_price: float = None,
+    current_reset_price: float = None,
 )
 </code>
 
@@ -372,9 +373,10 @@ Each reset period is treated as an independent forward contract:
     PV_i = Q * S_0 * df_idx(0, t_{i-1}) * df_div(0, t_{i-1}) * df(0, t_i)
             * [1 / (df_idx(0, t_i) * df_div(0, t_i)) - 1]
 
-For the current (in-progress) period where t_{i-1} &lt; value_dt &lt;= t_i,
-the period-start equity price is known (current_price or strike), so
-we value it as a single forward from value_dt to t_i.</div>
+For the current (in-progress) period, current_price is the equity level
+at value_dt and current_reset_price is the fixing at the period start.
+The initial strike supplies the first reset fixing. Later reset fixings
+must be provided when valuing between reset dates.</div>
 
 </div>
 

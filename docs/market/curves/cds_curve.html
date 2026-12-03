@@ -301,6 +301,9 @@ financepy.market.curves.cds_curve
     recovery_rate: float,
     dc_type: DayCountTypes = &lt;DayCountTypes.ACT_365F: 7&gt;,
     interp_method: InterpTypes = &lt;InterpTypes.FLAT_FWD_RATES: 1&gt;,
+    cds_model: CDSModelTypes = &lt;CDSModelTypes.OKANE_TURNBULL: 0&gt;,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 ) -&gt; None</code>
 
 </div>
@@ -508,28 +511,28 @@ frequency where -1 is continuous is the default.</div>
 
 </div>
 
-
-</section>
-<h1>Functions</h1>
 <div class="member">
 
-<h3>f</h3>
+<h4>log_curve</h4>
+
 
 <div class="signature">
 
 <code>
-f(
-    q,
-    *args,
+log_curve(
+    self,
 )
 </code>
 
 </div>
 
-<div class="docstring">Function that returns zero when the survival probability that gives a
-zero value of the CDS has been determined.</div>
+
+<div class="docstring">Log CDS calibration inputs and the calibrated survival curve.</div>
 
 </div>
+
+
+</section>
 
 <div class="generated">
 

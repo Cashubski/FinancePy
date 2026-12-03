@@ -302,9 +302,10 @@ financepy.products.credit.cds
     long_protect: bool = True,
     freq_type: FrequencyTypes = &lt;FrequencyTypes.QUARTERLY: 4&gt;,
     accrual_dc_type: DayCountTypes = &lt;DayCountTypes.ACT_360: 8&gt;,
-    cal_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
-    dg_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    calendar_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    accrue_from_step_in_dt: bool = False,
 ) -&gt; None</code>
 
 </div>
@@ -329,17 +330,16 @@ value(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float,
-    pv01_method: int = 0,
-    prot_method: int = 0,
-    num_steps_per_year: int = 25,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Valuation of a CDS contract on a specific valuation date given
-an issuer curve and a contract recovery rate.</div>
+<div class="docstring">Valuation of a CDS contract on a specific valuation date
+given an issuer curve and a contract recovery rate.</div>
 
 </div>
 
@@ -356,9 +356,8 @@ spread_dv01(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float,
-    pv01_method = 0,
-    prot_method = 0,
-    num_steps_per_year: int = 25,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
@@ -383,9 +382,8 @@ ir_dv01(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float,
-    pv01_method: int = 0,
-    prot_method: int = 0,
-    num_steps_per_year: int = 25,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
@@ -410,9 +408,8 @@ recovery_dv01(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float,
-    pv01_method: int = 0,
-    prot_method: int = 0,
-    num_steps_per_year: int = 25,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
@@ -440,12 +437,10 @@ Returns:
 upfront(
     self,
     value_dt: Date,
-    settle_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float,
-    pv01_method = 0,
-    prot_method = 0,
-    num_steps_per_year: int = 25,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
@@ -467,12 +462,10 @@ upfront(
 cash_settlement_amount(
     self,
     value_dt: Date,
-    settle_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float,
-    pv01_method = 0,
-    prot_method = 0,
-    num_steps_per_year: int = 25,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
@@ -496,9 +489,8 @@ clean_price(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float,
-    pv01_method = 0,
-    prot_method = 0,
-    num_steps_per_year: int = 25,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
@@ -519,15 +511,15 @@ clean_price(
 <code>
 accrued_days(
     self,
-    settle_dt: Date,
+    value_dt: Date,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Number of days between the previous coupon and the currrent step
-in date.</div>
+<div class="docstring">Number of accrued premium days from the start of the
+current accrual period to the pricing step-in date.</div>
 
 </div>
 
@@ -541,15 +533,14 @@ in date.</div>
 <code>
 accrued_interest(
     self,
-    settle_dt: Date,
+    value_dt: Date,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Calculate the amount of accrued interest that has accrued from the
-previous cpn date (PCD) to the step_in_dt of the CDS contract.</div>
+<div class="docstring">Calculate the accrued premium rebate amount.</div>
 
 </div>
 
@@ -566,16 +557,13 @@ prot_leg_pv(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float = 0.4,
-    num_steps_per_year: int = 25,
-    prot_method = 0,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Calculates the protection leg PV of the CDS by calling into the
-fast NUMBA code that has been defined above.</div>
+<p><em>No description available.</em></p>
 
 </div>
 
@@ -612,15 +600,15 @@ rpv01(
     self,
     value_dt: Date,
     issuer_curve: CDSCurve,
-    pv01_method = 0,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">The risky_pv01 is the present value of a risky one dollar paid on
-the premium leg of a CDS contract.</div>
+<div class="docstring">Calculate the clean and dirty risky PV01 of a CDS.</div>
 
 </div>
 
@@ -636,7 +624,8 @@ premium_leg_pv(
     self,
     value_dt: Date,
     issuer_curve: CDSCurve,
-    pv01_method = 0,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
@@ -660,9 +649,9 @@ par_spread(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float = 0.4,
-    num_steps_per_year: int = 25,
-    pv01_method = 0,
-    prot_method = 0,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
+    all_values: bool = False,
 )
 </code>
 
@@ -700,11 +689,19 @@ value_fast_approx(
 <div class="docstring">Fast approximate CDS valuation using flat hazard and discount curves.
 
 The hazard rate is implied from the flat CDS spread via the credit
-triangle ``h = spread / (1 - curve_recovery)`` and both survival
-and discounting are treated as flat exponentials. The premium leg
-ignores the actual coupon schedule; accrual-on-default is captured
-only heuristically through the 365/360 clean-RPV01 adjustment. All
-PVs are in currency units of the contract notional.
+triangle ``h = (365/360) * spread / (1 - curve_recovery)`` and both survival
+and discounting are treated as flat exponentials. 
+
+The premium leg is approximated using continuous premium
+payments with an ACT/360 day-count adjustment. Accrued
+premium on default is not modelled separately.
+
+The accrued premium rebate is assumed to be exchanged
+on the valuation date rather than the cash settlement date.
+
+For contracts with accrue_from_step_in_dt=True, accrued
+premium is zero before the step-in date and begins
+accumulating from that date.
 
 Args:
     value_dt: Valuation date (a ``Date``). Scalar only.
@@ -726,27 +723,50 @@ Args:
         array-like, strictly positive.
 
 Returns:
-    A tuple ``(full_pv, clean_pv, spread_dv01, ir_dv01, recovery01)``:
-        full_pv: Clean PV plus accrued interest.
-        clean_pv: PV excluding accrued interest.
-        credit01: PV change for a 1 bp increase in the CDS spread.
-        ir01: PV change for a 1 bp increase in the interest rate.
-        recovery01: PV change for a 1 percentage-point increase in
-            the contractual recovery.
+    A tuple containing:
 
-    Elements are floats if every input was scalar, otherwise ndarrays
-    with the broadcast shape of the inputs. The sensitivities are
-    one-sided (upward) finite differences, rescaled to the stated
-    units whatever bump sizes are supplied. Recovery01 bumps the
-    recovery assumption everywhere it enters: the hazard rate is
-    re-implied from the unchanged quoted spread under the bumped
-    curve recovery, and the contractual loss uses the bumped
-    contract recovery. It is therefore small and vanishes for an
-    at-market contract.
+        dirty_pv: Dirty CDS value in currency units.
+        clean_pv: Clean CDS value in currency units.
+        rpv01_dirty: Dirty risky PV01 per unit notional.
+        rpv01_clean: Clean risky PV01 per unit notional.
+        spread_dv01: Spread sensitivity per basis point.
+        ir_dv01: Interest rate sensitivity per basis point.
+        rec_dv01: Recovery sensitivity per percentage point.
+
+    Elements are floats if all inputs are scalar, otherwise
+    ndarrays with the common broadcast shape.
+
+    Sensitivities are calculated using central finite
+    differences and rescaled to the conventional risk units.
+
+    Recovery sensitivity bumps both the curve and contractual
+    recovery rates while holding the market CDS spread fixed.
 
 Raises:
     FinError: If any input is invalid, the inputs cannot be
         broadcast together, or the contract has matured.</div>
+
+</div>
+
+<div class="member">
+
+<h4>get_settle_dt</h4>
+
+
+<div class="signature">
+
+<code>
+get_settle_dt(
+    self,
+    value_dt: Date,
+    settle_dt: Date | None = None,
+)
+</code>
+
+</div>
+
+
+<div class="docstring">Determine the cash settlement date.</div>
 
 </div>
 

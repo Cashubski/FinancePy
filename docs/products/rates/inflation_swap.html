@@ -286,6 +286,20 @@ pre {
 <p class="source-name">
 financepy.products.rates.inflation_swap
 </p>
+<h1>Types</h1>
+<section>
+
+<h2>InflationSwapTypes</h2>
+
+<div class="docstring">Supported inflation swap payoff structures.</div>
+
+<h3>Members</h3>
+<div class="enum-members">
+<div><code>ZERO_COUPON</code> = <code>1</code></div>
+<div><code>YEAR_ON_YEAR</code> = <code>2</code></div>
+</div>
+
+</section>
 <h1>Class</h1>
 <section>
 
@@ -295,14 +309,18 @@ financepy.products.rates.inflation_swap
 <div class="signature">
 
 <code>InflationSwap(
-    start_dt: Date,
-    maturity_dt_or_tenor: Date | str,
-    fra_rate: float,
-    accrual_dc_type: DayCountTypes,
-    notional: float = 100.0,
-    pay_fixed_rate: bool = True,
-    cal_type: CalendarTypes = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.MODIFIED_FOLLOWING: 3&gt;,
+    effective_dt: Date,
+    term_dt_or_tenor: Date | str,
+    fixed_leg_type: SwapTypes,
+    fixed_rate: float,
+    swap_type: InflationSwapTypes = &lt;InflationSwapTypes.ZERO_COUPON: 1&gt;,
+    freq_type: FrequencyTypes = &lt;FrequencyTypes.ANNUAL: 1&gt;,
+    dc_type: DayCountTypes = &lt;DayCountTypes.ACT_365F: 7&gt;,
+    notional: float = 1000000,
+    calendar_type: CalendarTypes = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.MODIFIED_FOLLOWING: 3&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    end_of_month: bool = False,
 ) -&gt; None</code>
 
 </div>
@@ -310,31 +328,67 @@ financepy.products.rates.inflation_swap
 
 
 
-<div class="docstring">Class for managing LIBOR forward rate agreements. A forward rate
-agreement is an agreement to exchange a fixed pre-agreed rate for a
-floating rate linked to LIBOR that is not known until some specified
-future fixing date. The FRA payment occurs on or soon after this date
-on the FRA settlement date. Typically the timing gap is two days.
+<div class="docstring">Class for managing inflation swaps: Zero-Coupon Inflation Swaps (ZCIS)
+and Year-on-Year Inflation Swaps (YYIS).
 
-A FRA is used to hedge a Ibor quality loan or lend of some agreed
-notional amount. This period starts on the settlement date of the
-FRA and ends on the maturity date of the FRA. For example a 1x4 FRA
-relates to a Ibor starting in 1 month for a loan period ending in 4
-months. Hence it links to 3-month Ibor rate. The amount received by a
-payer of fixed rate at settlement is:
+In a Zero-Coupon Inflation Swap, a single fixed compounding payment
+N * ((1 + K)^T - 1) is exchanged at maturity for the cumulative realised
+inflation return N * (I(T_mat) / I(T_start) - 1).
 
-    acc(1,2) * (Ibor(1,2) - FRA RATE) / (1 + acc(0,1) x Ibor(0,1))
+In a Year-on-Year Inflation Swap, periodic fixed coupons N * K * alpha_i
+are exchanged on each schedule date t_i for periodic inflation coupons
+N * (I(t_i) / I(t_{i-1}) - 1).
 
-So the value at time 0 is
-
-    acc(1,2) * (FWD Ibor(1,2) - FRA RATE) x df(0,2)
-
-If the base date of the curve is before the value date then we
-forward adjust this amount to that value date. For simplicity I have
-assumed that the fixing date and the settlement date are the same date.
-This should be amended later.</div>
+Following FinancePy swap conventions, ``SwapTypes.PAY`` pays the fixed
+inflation rate and receives the floating inflation leg; ``SwapTypes.RECEIVE``
+receives the fixed rate and pays the inflation leg.</div>
 
 <h3>Methods</h3>
+<div class="member">
+
+<h4>fixed_leg_value</h4>
+
+
+<div class="signature">
+
+<code>
+fixed_leg_value(
+    self,
+    value_dt: Date,
+    discount_curve: DiscountCurve,
+) -&gt; float
+</code>
+
+</div>
+
+
+<div class="docstring">Present value of the fixed leg (unsigned, before pay/receive sign).</div>
+
+</div>
+
+<div class="member">
+
+<h4>inflation_leg_value</h4>
+
+
+<div class="signature">
+
+<code>
+inflation_leg_value(
+    self,
+    value_dt: Date,
+    discount_curve: DiscountCurve,
+    inflation_curve: InflationIndexCurve,
+) -&gt; float
+</code>
+
+</div>
+
+
+<div class="docstring">Present value of the floating inflation leg (unsigned).</div>
+
+</div>
+
 <div class="member">
 
 <h4>value</h4>
@@ -346,59 +400,61 @@ This should be amended later.</div>
 value(
     self,
     value_dt: Date,
-    libor_curve: DiscountCurve,
-)
+    discount_curve: DiscountCurve,
+    inflation_curve: InflationIndexCurve,
+) -&gt; float
 </code>
 
 </div>
 
 
-<div class="docstring">Determine mark to market value of a FRA contract based on the
-market FRA rate. The same curve is used for calculating the forward
-Ibor and for doing discounting on the expected forward payment.</div>
+<div class="docstring">Mark-to-market value of the inflation swap.</div>
 
 </div>
 
 <div class="member">
 
-<h4>maturity_df</h4>
+<h4>pv01</h4>
 
 
 <div class="signature">
 
 <code>
-maturity_df(
-    self,
-    libor_curve: DiscountCurve,
-)
-</code>
-
-</div>
-
-
-<div class="docstring">Determine the maturity date discount factor needed to refit
-the FRA given the libor curve anbd the contract FRA rate.</div>
-
-</div>
-
-<div class="member">
-
-<h4>print_payments</h4>
-
-
-<div class="signature">
-
-<code>
-print_payments(
+pv01(
     self,
     value_dt: Date,
-)
+    discount_curve: DiscountCurve,
+) -&gt; float
 </code>
 
 </div>
 
 
-<div class="docstring">Determine the value of the Deposit given a Ibor curve.</div>
+<div class="docstring">Present value of a 1-unit fixed-rate annuity (per unit notional)
+for Year-on-Year inflation swaps, or discounted accrual factor for ZCIS.</div>
+
+</div>
+
+<div class="member">
+
+<h4>fair_rate</h4>
+
+
+<div class="signature">
+
+<code>
+fair_rate(
+    self,
+    value_dt: Date,
+    discount_curve: DiscountCurve,
+    inflation_curve: InflationIndexCurve,
+) -&gt; float
+</code>
+
+</div>
+
+
+<div class="docstring">Par fixed inflation rate that sets the swap value to zero.</div>
 
 </div>
 

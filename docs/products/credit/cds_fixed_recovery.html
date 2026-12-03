@@ -303,9 +303,9 @@ financepy.products.credit.cds_fixed_recovery
     long_protect: bool = True,
     freq_type: FrequencyTypes = &lt;FrequencyTypes.QUARTERLY: 4&gt;,
     accrual_dc_type: DayCountTypes = &lt;DayCountTypes.ACT_360: 8&gt;,
-    cal_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
-    dg_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    calendar_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
 )</code>
 
 </div>
@@ -329,8 +329,6 @@ prot_leg_pv(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float = None,
-    num_steps_per_year: int = 25,
-    prot_method = 0,
 )
 </code>
 
@@ -354,9 +352,8 @@ value(
     value_dt: Date,
     issuer_curve: CDSCurve,
     recovery_rate: float = None,
-    pv01_method = 0,
-    prot_method = 0,
-    num_steps_per_year: int = 25,
+    settle_dt: Date | None = None,
+    pay_accrued_on_default: bool = True,
 )
 </code>
 
@@ -379,9 +376,6 @@ recovery_dv01(
     self,
     value_dt: Date,
     issuer_curve: CDSCurve,
-    pv01_method: int = 0,
-    prot_method: int = 0,
-    num_steps_per_year: int = 25,
 )
 </code>
 
@@ -424,11 +418,19 @@ value_fast_approx(
 <div class="docstring">Fast approximate CDS valuation using flat hazard and discount curves.
 
 The hazard rate is implied from the flat CDS spread via the credit
-triangle ``h = spread / (1 - curve_recovery)`` and both survival
-and discounting are treated as flat exponentials. The premium leg
-ignores the actual coupon schedule; accrual-on-default is captured
-only heuristically through the 365/360 clean-RPV01 adjustment. All
-PVs are in currency units of the contract notional.
+triangle ``h = (365/360) * spread / (1 - curve_recovery)`` and both survival
+and discounting are treated as flat exponentials. 
+
+The premium leg is approximated using continuous premium
+payments with an ACT/360 day-count adjustment. Accrued
+premium on default is not modelled separately.
+
+The accrued premium rebate is assumed to be exchanged
+on the valuation date rather than the cash settlement date.
+
+For contracts with accrue_from_step_in_dt=True, accrued
+premium is zero before the step-in date and begins
+accumulating from that date.
 
 Args:
     value_dt: Valuation date (a ``Date``). Scalar only.
@@ -450,23 +452,24 @@ Args:
         array-like, strictly positive.
 
 Returns:
-    A tuple ``(full_pv, clean_pv, spread_dv01, ir_dv01, recovery01)``:
-        full_pv: Clean PV plus accrued interest.
-        clean_pv: PV excluding accrued interest.
-        credit01: PV change for a 1 bp increase in the CDS spread.
-        ir01: PV change for a 1 bp increase in the interest rate.
-        recovery01: PV change for a 1 percentage-point increase in
-            the contractual recovery.
+    A tuple containing:
 
-    Elements are floats if every input was scalar, otherwise ndarrays
-    with the broadcast shape of the inputs. The sensitivities are
-    one-sided (upward) finite differences, rescaled to the stated
-    units whatever bump sizes are supplied. Recovery01 bumps the
-    recovery assumption everywhere it enters: the hazard rate is
-    re-implied from the unchanged quoted spread under the bumped
-    curve recovery, and the contractual loss uses the bumped
-    contract recovery. It is therefore small and vanishes for an
-    at-market contract.
+        dirty_pv: Dirty CDS value in currency units.
+        clean_pv: Clean CDS value in currency units.
+        rpv01_dirty: Dirty risky PV01 per unit notional.
+        rpv01_clean: Clean risky PV01 per unit notional.
+        spread_dv01: Spread sensitivity per basis point.
+        ir_dv01: Interest rate sensitivity per basis point.
+        rec_dv01: Recovery sensitivity per percentage point.
+
+    Elements are floats if all inputs are scalar, otherwise
+    ndarrays with the common broadcast shape.
+
+    Sensitivities are calculated using central finite
+    differences and rescaled to the conventional risk units.
+
+    Recovery sensitivity bumps both the curve and contractual
+    recovery rates while holding the market CDS spread fixed.
 
 Raises:
     FinError: If any input is invalid, the inputs cannot be

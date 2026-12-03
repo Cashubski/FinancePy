@@ -365,7 +365,7 @@ financepy.utils.calendar
 <div class="signature">
 
 <code>Calendar(
-    cal_type: CalendarTypes | list | tuple,
+    calendar_type: CalendarTypes | list | tuple,
 ) -&gt; None</code>
 
 </div>
@@ -391,7 +391,7 @@ specified calendar.</div>
 adjust_cached(
     self,
     dt: &#x27;Date&#x27;,
-    bd_type: &#x27;BusDayAdjustTypes&#x27;,
+    bus_day_adjust_type: &#x27;BusDayAdjustTypes&#x27;,
 ) -&gt; &#x27;Date&#x27;
 </code>
 
@@ -413,7 +413,7 @@ adjust_cached(
 adjust(
     self,
     dt: Date,
-    bd_type: BusDayAdjustTypes,
+    bus_day_adjust_type: BusDayAdjustTypes,
 )
 </code>
 
@@ -436,7 +436,7 @@ specified business day convention.</div>
 fast_adjust(
     self,
     dt: Date,
-    bd_type: BusDayAdjustTypes,
+    bus_day_adjust_type: BusDayAdjustTypes,
 )
 </code>
 
@@ -936,6 +936,7 @@ Includes:
   - ANZAC Day
   - King&#x27;s / Queen&#x27;s Birthday
   - Matariki
+  - Queen Elizabeth II Memorial Day (2022 only)
   - Labour Day
   - Christmas Day
   - Boxing Day

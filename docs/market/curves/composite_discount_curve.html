@@ -323,9 +323,10 @@ df_t(
 </div>
 
 
-<div class="docstring">Return discount factors given a single or vector of dates.
+<div class="docstring">Return discount factors given a single or vector of times.
 ParentRate = Sum of children rates =&gt; Parent DF = product of
-children dfs</div>
+children dfs. A scalar time returns a float, as for the other
+discount curves; an array of times returns an array.</div>
 
 </div>
 

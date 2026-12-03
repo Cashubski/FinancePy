@@ -299,13 +299,13 @@ financepy.products.credit.cds_option
     maturity_dt: Date,
     strike_cpn: float,
     notional: float = 1000000,
-    long_protection: bool = True,
+    is_payer: bool = True,
     knockout_flag: bool = True,
     freq_type: FrequencyTypes = &lt;FrequencyTypes.QUARTERLY: 4&gt;,
     accrual_dc_type: DayCountTypes = &lt;DayCountTypes.ACT_360: 8&gt;,
-    cal_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
-    dg_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    calendar_type: CalendarTypes | list | tuple = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
 ) -&gt; None</code>
 
 </div>
@@ -317,8 +317,8 @@ financepy.products.credit.cds_option
 single-name CDS. This is a contract in which the option buyer pays for an
 option to either buy or sell protection on the underlying CDS at a fixed
 spread agreed today and to be exercised in the future on a specified expiry
-date. The option may or may not cancel if there is a credit event before
-option expiry. This needs to be specified.</div>
+date. The option may or may not knockout if there is a credit event before
+option expiry. This needs to be specified. Default is to knockout on default. </div>
 
 <h3>Methods</h3>
 <div class="member">
@@ -332,7 +332,7 @@ option expiry. This needs to be specified.</div>
 value(
     self,
     value_dt: Date,
-    issuer_curve: DiscountCurve,
+    issuer_curve: CDSCurve,
     volatility: float,
 )
 </code>
@@ -340,9 +340,8 @@ value(
 </div>
 
 
-<div class="docstring">Value the CDS option using Black&#x27;s model with an adjustment for any
-Front End Protection.
-TODO - Should the CDS be created in the init method ?</div>
+<div class="docstring">Value the CDS option using Black&#x27;s model with an adjustment
+for any Front End Protection.</div>
 
 </div>
 
@@ -371,26 +370,6 @@ implied_volatility(
 
 
 </section>
-<h1>Functions</h1>
-<div class="member">
-
-<h3>fvol</h3>
-
-<div class="signature">
-
-<code>
-fvol(
-    volatility: float,
-    *args,
-)
-</code>
-
-</div>
-
-<div class="docstring">Root searching function in the calculation of the CDS implied
-volatility.</div>
-
-</div>
 
 <div class="generated">
 

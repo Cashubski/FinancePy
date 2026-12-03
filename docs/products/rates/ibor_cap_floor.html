@@ -319,9 +319,9 @@ cap and floor options.</div>
     freq_type: FrequencyTypes = &lt;FrequencyTypes.QUARTERLY: 4&gt;,
     accrual_dc_type: DayCountTypes = &lt;DayCountTypes.THIRTY_E_360_ISDA: 3&gt;,
     notional: float = 1000000,
-    cal_type: CalendarTypes = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
-    dg_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
+    calendar_type: CalendarTypes = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.FOLLOWING: 2&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
 ) -&gt; None</code>
 
 </div>
@@ -357,7 +357,8 @@ value(
 
 
 <div class="docstring">Value the cap or floor using the chosen model which specifies
-the volatility of the Ibor rate to the cap start date.</div>
+the volatility of the Ibor rate to the cap start date. Bachelier and
+NormalSABR permit negative strikes.</div>
 
 </div>
 

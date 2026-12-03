@@ -297,11 +297,13 @@ financepy.market.curves.ois_curve
 <code>OISCurve(
     anchor_dt: Date,
     ois_deposits: list,
-    ois_fras: list,
+    ois_futures: list,
     ois_swaps: list,
     interp_type: InterpTypes = &lt;InterpTypes.FLAT_FWD_RATES: 1&gt;,
     check_refit_flag: bool = False,
     curve_dc_type: DayCountTypes = &lt;DayCountTypes.ACT_365F: 7&gt;,
+    global_fit: bool = False,
+    **kwargs,
 ) -&gt; None</code>
 
 </div>
@@ -361,13 +363,14 @@ np.ndarray
 <code>
 build_curve(
     self,
+    **kwargs,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Build curve based on interpolation.</div>
+<div class="docstring">Use a sequential bootstrap or a simultaneous global fit.</div>
 
 </div>
 
@@ -381,7 +384,7 @@ build_curve(
 <code>
 check_refit(
     self,
-    fra_tol,
+    future_tol,
     swap_tol,
 )
 </code>
@@ -389,8 +392,28 @@ check_refit(
 </div>
 
 
-<div class="docstring">Ensure that the Libor curve refits the calibration instruments.
-We omit deposits as these are fitted exactly in the bootstrap.</div>
+<div class="docstring">Ensure the OIS curve reprices its calibration instruments.</div>
+
+</div>
+
+<div class="member">
+
+<h4>log_curve</h4>
+
+
+<div class="signature">
+
+<code>
+log_curve(
+    self,
+    level = 3,
+)
+</code>
+
+</div>
+
+
+<div class="docstring">Print out the details of the OIS curve.</div>
 
 </div>
 

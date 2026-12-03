@@ -305,7 +305,9 @@ financepy.products.bonds.bond_convertible
     put_dts: List[financepy.utils.date.Date],
     put_prices: numpy.ndarray,
     accrual_dc_type: DayCountTypes,
-    cal_type: CalendarTypes = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    calendar_type: CalendarTypes = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.NONE: 1&gt;,
+    date_gen_rule_type: DateGenRuleTypes = &lt;DateGenRuleTypes.BACKWARD: 2&gt;,
 ) -&gt; None</code>
 
 </div>

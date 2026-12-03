@@ -300,8 +300,9 @@ financepy.products.rates.ibor_deposit
     deposit_rate: float,
     accrual_dc_type: DayCountTypes,
     notional: float = 100.0,
-    cal_type: CalendarTypes = &lt;CalendarTypes.WEEKEND: 2&gt;,
-    bd_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.MODIFIED_FOLLOWING: 3&gt;,
+    calendar_type: CalendarTypes = &lt;CalendarTypes.WEEKEND: 2&gt;,
+    bus_day_adjust_type: BusDayAdjustTypes = &lt;BusDayAdjustTypes.MODIFIED_FOLLOWING: 3&gt;,
+    name: str = &#x27;&#x27;,
 ) -&gt; None</code>
 
 </div>
@@ -353,6 +354,30 @@ this is a forward discount factor that starts on settlement date.</div>
 
 <div class="member">
 
+<h4>value_old</h4>
+
+
+<div class="signature">
+
+<code>
+value_old(
+    self,
+    value_dt: Date,
+    libor_curve: DiscountCurve,
+)
+</code>
+
+</div>
+
+
+<div class="docstring">Determine the value of an existing Libor Deposit contract given a
+valuation date and a Libor curve. This is simply the PV of the future
+repayment plus interest discounted on the current Libor curve.</div>
+
+</div>
+
+<div class="member">
+
 <h4>value</h4>
 
 
@@ -369,9 +394,30 @@ value(
 </div>
 
 
-<div class="docstring">Determine the value of an existing Libor Deposit contract given a
-valuation date and a Libor curve. This is simply the PV of the future
-repayment plus interest discounted on the current Libor curve.</div>
+<div class="docstring">Return the net present value of the deposit from the
+perspective of the lender. Cashflows occurring before
+the valuation date are excluded.</div>
+
+</div>
+
+<div class="member">
+
+<h4>fair_rate</h4>
+
+
+<div class="signature">
+
+<code>
+fair_rate(
+    self,
+    libor_curve: DiscountCurve,
+)
+</code>
+
+</div>
+
+
+<div class="docstring">Calculate the deposit rate implied by the supplied curve.</div>
 
 </div>
 

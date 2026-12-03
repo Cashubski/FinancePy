@@ -303,6 +303,9 @@ financepy.market.curves.ibor_dual_curve
     interp_type: InterpTypes = &lt;InterpTypes.FLAT_FWD_RATES: 1&gt;,
     curve_dc_type: DayCountTypes = &lt;DayCountTypes.ACT_365F: 7&gt;,
     check_refit_flag: bool = False,
+    global_fit: bool = False,
+    do_build: bool = True,
+    **kwargs,
 ) -&gt; None</code>
 
 </div>
@@ -310,11 +313,38 @@ financepy.market.curves.ibor_dual_curve
 
 <div class="inheritance">Inherits from: DiscountCurve</div>
 
-<div class="docstring">Constructs an index curve as implied by the prices of Ibor
-deposits, FRAs and IRS. Discounting is assumed to be at a discount rate
-that is an input and usually derived from OIS rates.</div>
+<div class="docstring">IBOR projection curve calibrated with a fixed external discount curve.
+
+Node values are pseudo-discount factors, not zero-coupon bond prices.
+Deposits are simple-rate projection constraints (including synthetic
+short-end anchors), not OIS-discounted unsecured deposit PVs.
+Each instrument supplies one distinct projection node. Local interpolation
+supports sequential calibration; non-local interpolation uses global fit.
+Inputs must be unseasoned, constant-notional vanilla calibration swaps.
+Supply explicit short-end anchors; no synthetic quotes are invented.
+Rebuild after changing quotes, schedules or the external discount curve.</div>
 
 <h3>Methods</h3>
+<div class="member">
+
+<h4>times</h4>
+
+
+
+<div class="docstring">Return a copy of the curve node times.</div>
+
+</div>
+
+<div class="member">
+
+<h4>dfs</h4>
+
+
+
+<div class="docstring">Return a copy of the curve projection factors.</div>
+
+</div>
+
 <div class="member">
 
 <h4>build_curve</h4>
@@ -325,13 +355,34 @@ that is an input and usually derived from OIS rates.</div>
 <code>
 build_curve(
     self,
+    **kwargs,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Build curve based on interpolation.</div>
+<div class="docstring">Build the projection curve and refresh the calibration cache.</div>
+
+</div>
+
+<div class="member">
+
+<h4>calibration_errors</h4>
+
+
+<div class="signature">
+
+<code>
+calibration_errors(
+    self,
+)
+</code>
+
+</div>
+
+
+<div class="docstring">Return calibration errors in decimal interest-rate units.</div>
 
 </div>
 
@@ -345,16 +396,40 @@ build_curve(
 <code>
 check_refit(
     self,
-    depo_tol,
-    fra_tol,
-    swap_tol,
+    depo_tol = 1e-10,
+    fra_tol = 1e-10,
+    swap_tol = 1e-10,
 )
 </code>
 
 </div>
 
 
-<div class="docstring">Ensure that the Ibor curve refits the calibration instruments.</div>
+<div class="docstring">Check calibration rates and independently reprice FRAs and swaps.
+
+All tolerances are expressed in decimal interest-rate units.
+Deposits are treated as projection curve rate constraints.</div>
+
+</div>
+
+<div class="member">
+
+<h4>log_curve</h4>
+
+
+<div class="signature">
+
+<code>
+log_curve(
+    self,
+    level = 3,
+)
+</code>
+
+</div>
+
+
+<div class="docstring">Log the calibration instruments and projection curve nodes.</div>
 
 </div>
 
