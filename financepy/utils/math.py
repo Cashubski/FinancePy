@@ -956,10 +956,15 @@ def solve_tridiagonal_matrix(a_matrix, r):
 
 @njit(fastmath=True, cache=True)
 def transpose_tridiagonal_matrix(a_matrix):
+    """Transpose a tridiagonal matrix stored as three columns (sub-diagonal,
+    diagonal, super-diagonal), where row i holds A[i,i-1], A[i,i], A[i,i+1].
+    The sub- and super-diagonals swap places and shift by one row because
+    A.T[i,i-1] = A[i-1,i] and A.T[i,i+1] = A[i+1,i]."""
+    n = a_matrix.shape[0]
     out = np.zeros_like(a_matrix)
-    out[:, 0], out[:, 1], out[:, 2] = (
-        a_matrix[:, 2],
-        a_matrix[:, 1],
-        a_matrix[:, 0],
-    )
+    out[:, 1] = a_matrix[:, 1]
+    for i in range(1, n):
+        out[i, 0] = a_matrix[i - 1, 2]
+    for i in range(n - 1):
+        out[i, 2] = a_matrix[i + 1, 0]
     return out
