@@ -11,6 +11,7 @@ if EAGER_IMPORTS:
     from .ibor_conventions import *
     from .ibor_swap import *
     from .ibor_swaption import *
+    from .inflation_swap import *
     from .ois_basis_swap import *
     from .ois_curve import *
     from .ois import *
