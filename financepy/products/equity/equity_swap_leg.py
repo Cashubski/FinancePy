@@ -175,6 +175,7 @@ class EquitySwapLeg:
         index_curve: DiscountCurve,
         dividend_curve: DiscountCurve = None,
         current_price: float = None,
+        current_reset_price: float = None,
     ):
         """Value the equity leg with payments from an equity price, quantity,
         an index curve and an [optional] dividend curve. Discounting is based
@@ -185,9 +186,10 @@ class EquitySwapLeg:
             PV_i = Q * S_0 * df_idx(0, t_{i-1}) * df_div(0, t_{i-1}) * df(0, t_i)
                     * [1 / (df_idx(0, t_i) * df_div(0, t_i)) - 1]
 
-        For the current (in-progress) period where t_{i-1} < value_dt <= t_i,
-        the period-start equity price is known (current_price or strike), so
-        we value it as a single forward from value_dt to t_i.
+        For the current (in-progress) period, current_price is the equity level
+        at value_dt and current_reset_price is the fixing at the period start.
+        The initial strike supplies the first reset fixing. Later reset fixings
+        must be provided when valuing between reset dates.
         """
 
         if discount_curve is None:
@@ -201,6 +203,9 @@ class EquitySwapLeg:
 
         check_curve_dt(value_dt, discount_curve)
         check_curve_dt(value_dt, dividend_curve)
+
+        if current_price is None and self.effective_dt < value_dt < self.maturity_dt:
+            raise FinError("Current price is required after the effective date")
 
         self.current_price = current_price if current_price is not None else self.strike
 
@@ -244,13 +249,23 @@ class EquitySwapLeg:
             if start_accrued_dt <= value_dt:
                 # ----------------------------------------------------------------
                 # Current (in-progress) period:
-                #   - Equity price at period start is already fixed = current_price
-                #     (or strike if no current price supplied and value_dt ==
-                #     effective_dt).
-                #   - We only need to forward from value_dt to end_accrued_dt.
+                #   - current_price is the equity level at value_dt.
+                #   - current_reset_price is the observed level at period start.
+                #   - The initial strike supplies the first reset level.
                 #   - Period-start notional is known: S_reset * quantity.
                 # ----------------------------------------------------------------
-                period_start_notional = self.current_price * self.quantity
+                if current_reset_price is not None:
+                    reset_price = current_reset_price
+                elif start_accrued_dt == self.effective_dt:
+                    reset_price = self.strike
+                elif start_accrued_dt == value_dt:
+                    reset_price = self.current_price
+                else:
+                    raise FinError(
+                        "Current reset price is required for an in-progress period"
+                    )
+
+                period_start_notional = reset_price * self.quantity
 
                 df_idx_end = index_curve.df(end_accrued_dt)
                 df_div_end = dividend_curve.df(end_accrued_dt)
