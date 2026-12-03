@@ -182,12 +182,15 @@ def vectorisation_helper(func):
         # Fast path: a plain Date is never iterable, so skip the ABC check
         if type(other) is Date:
             return func(self_, other)
-        if isinstance(other, Iterable):
+        # Strings and bytes are iterable but are not vectors of dates, and
+        # for any other unsupported type the rich comparison protocol
+        # requires NotImplemented so that Python can fall back gracefully.
+        if isinstance(other, Iterable) and not isinstance(other, (str, bytes)):
             # Store the type of other, then cast the output to be the same type
             output_type = type(other)
             f = partial(func, self_)
             return output_type(map(f, other))
-        return func(self_, other)
+        return NotImplemented
 
     return wrapper
 
