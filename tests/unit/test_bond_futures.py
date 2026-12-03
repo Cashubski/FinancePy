@@ -269,7 +269,7 @@ def ex_div_bond():
         FrequencyTypes.SEMI_ANNUAL,
         DayCountTypes.ACT_ACT_ICMA,
         ex_div_days=7,
-        cal_type=CalendarTypes.UNITED_KINGDOM,
+        calendar_type=CalendarTypes.UNITED_KINGDOM,
     )
 
 

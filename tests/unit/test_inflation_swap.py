@@ -43,7 +43,7 @@ def test_zcis_par_rate_and_round_trip():
         swap_type=InflationSwapTypes.ZERO_COUPON,
         dc_type=DayCountTypes.ACT_365F,
         notional=1_000_000.0,
-        cal_type=CalendarTypes.NONE,
+        calendar_type=CalendarTypes.NONE,
         bd_type=BusDayAdjustTypes.NONE,
     )
 
@@ -58,7 +58,7 @@ def test_zcis_par_rate_and_round_trip():
         swap_type=InflationSwapTypes.ZERO_COUPON,
         dc_type=DayCountTypes.ACT_365F,
         notional=1_000_000.0,
-        cal_type=CalendarTypes.NONE,
+        calendar_type=CalendarTypes.NONE,
         bd_type=BusDayAdjustTypes.NONE,
     )
     assert par_swap.value(value_dt, discount_curve, infl_curve) == pytest.approx(
@@ -138,7 +138,7 @@ def test_midlife_and_maturity_valuation():
         0.02,
         swap_type=InflationSwapTypes.YEAR_ON_YEAR,
         freq_type=FrequencyTypes.ANNUAL,
-        cal_type=CalendarTypes.NONE,
+        calendar_type=CalendarTypes.NONE,
         bd_type=BusDayAdjustTypes.NONE,
     )
 

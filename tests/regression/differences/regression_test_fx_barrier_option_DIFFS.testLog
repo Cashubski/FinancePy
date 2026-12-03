@@ -5,16 +5,16 @@ Row#  4  WARNING: Calculation time has changed by 100.00  percent.
 Row#  6  WARNING: Calculation time has changed by 100.00  percent. 
 Row#  7  WARNING: Calculation time has changed by 100.00  percent. 
 Row#  8  WARNING: Calculation time has changed by 100.00  percent. 
-Row#  13  WARNING: Calculation time has changed by 100.00  percent. 
+Row#  13  WARNING: Calculation time has changed by 200.00  percent. 
 Row#  15  WARNING: Calculation time has changed by 200.00  percent. 
 Row#  16  WARNING: Calculation time has changed by 200.00  percent. 
 Row#  17  WARNING: Calculation time has changed by 200.00  percent. 
 Row#  23  WARNING: Calculation time has changed by 100.00  percent. 
 Row#  26  WARNING: Calculation time has changed by 100.00  percent. 
 Row#  27  WARNING: Calculation time has changed by 100.00  percent. 
-Row#  32  WARNING: Calculation time has changed by 100.00  percent. 
+Row#  32  WARNING: Calculation time has changed by 200.00  percent. 
 Row#  41  WARNING: Calculation time has changed by 100.00  percent. 
-Row#  44  WARNING: Calculation time has changed by 200.00  percent. 
+Row#  44  WARNING: Calculation time has changed by 100.00  percent. 
 Row#  45  WARNING: Calculation time has changed by 100.00  percent. 
 Row#  54  WARNING: Calculation time has changed by 200.00  percent. 
 Row#  56  WARNING: Calculation time has changed by 100.00  percent. 
@@ -22,6 +22,7 @@ Row#  57  WARNING: Calculation time has changed by 100.00  percent.
 Row#  58  WARNING: Calculation time has changed by 100.00  percent. 
 Row#  60  WARNING: Calculation time has changed by 100.00  percent. 
 Row#  61  WARNING: Calculation time has changed by 100.00  percent. 
-Row#  62  WARNING: Calculation time has changed by 100.00  percent. 
-Analysis of  regression_test_fx_barrier_option  completed with  0  errors and  61  warnings. 
-NUM LINES: 90 ====> ERRORS: 0  WARNINGS: 61 
+Row#  62  WARNING: Calculation time has changed by 200.00  percent. 
+Row#  71  WARNING: Calculation time has changed by 450.00  percent. 
+Analysis of  regression_test_fx_barrier_option  completed with  0  errors and  60  warnings. 
+NUM LINES: 90 ====> ERRORS: 0  WARNINGS: 60 

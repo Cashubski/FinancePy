@@ -1,3 +1,4 @@
 EXAMINING CHANGES IN NEW OUTPUT AND GOLDEN FOR Module: regression_test_equity_barrier_option 
-Analysis of  regression_test_equity_barrier_option  completed with  0  errors and  2  warnings. 
-NUM LINES: 76 ====> ERRORS: 0  WARNINGS: 2 
+Row#  34  WARNING: Calculation time has changed by 999999900.00  percent. 
+Analysis of  regression_test_equity_barrier_option  completed with  0  errors and  3  warnings. 
+NUM LINES: 76 ====> ERRORS: 0  WARNINGS: 3 

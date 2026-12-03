@@ -59,9 +59,9 @@ class InflationSwap:
         freq_type: FrequencyTypes = FrequencyTypes.ANNUAL,
         dc_type: DayCountTypes = DayCountTypes.ACT_365F,
         notional: float = ONE_MILLION,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.MODIFIED_FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.MODIFIED_FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
         end_of_month: bool = False,
     ) -> None:
         """Create an inflation swap contract."""
@@ -79,8 +79,8 @@ class InflationSwap:
         else:
             termination_dt = effective_dt.add_tenor(term_dt_or_tenor)
 
-        calendar = Calendar(cal_type)
-        maturity_dt = calendar.adjust(termination_dt, bd_type)
+        calendar = Calendar(calendar_type)
+        maturity_dt = calendar.adjust(termination_dt, bus_day_adjust_type)
 
         if effective_dt >= maturity_dt:
             raise FinError("Effective date must be before maturity date")
@@ -94,9 +94,9 @@ class InflationSwap:
         self.freq_type = freq_type
         self.dc_type = dc_type
         self.notional = notional
-        self.cal_type = cal_type
-        self.bd_type = bd_type
-        self.dg_type = dg_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
         self.end_of_month = end_of_month
 
         if self.swap_type == InflationSwapTypes.ZERO_COUPON:
@@ -106,9 +106,9 @@ class InflationSwap:
                 self.effective_dt,
                 self.termination_dt,
                 self.freq_type,
-                self.cal_type,
-                self.bd_type,
-                self.dg_type,
+                self.calendar_type,
+                self.bus_day_adjust_type,
+                self.date_gen_rule_type,
                 end_of_month=self.end_of_month,
             )
             self.payment_dts = schedule.adjusted_dts
