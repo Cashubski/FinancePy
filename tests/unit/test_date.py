@@ -486,3 +486,33 @@ def test_add_months_and_years_accept_numpy_scalars():
     assert dt.add_months(np.float64(1.0)) == dt.add_months(1)
     assert dt.add_years(np.int64(1)) == dt.add_years(1)
     assert dt.add_years(np.float64(0.5)) == dt.add_years(0.5)
+
+
+########################################################################################
+
+
+def test_comparison_with_non_date_returns_not_implemented():
+    """Comparisons with types that are not dates or lists of dates must
+    follow the Python protocol: return NotImplemented so that the == and <
+    operators fall back to the default behaviour instead of raising or
+    returning a truthy garbage value."""
+
+    dt = Date(1, 1, 2024)
+
+    # A string is iterable but is not a vector of dates.
+    assert (dt == "01-01-2024") is False
+    assert (dt != "01-01-2024") is True
+
+    # None and numbers are not dates either.
+    assert (dt == None) is False  # noqa: E711
+    assert (dt == 45292) is False
+
+    with pytest.raises(TypeError):
+        dt < 5
+
+    with pytest.raises(TypeError):
+        5 - dt
+
+    # Comparing against lists of dates must keep working.
+    assert dt == [Date(1, 1, 2024), Date(3, 1, 2024)][0]
+    assert dt - [Date(2, 1, 2024), Date(4, 1, 2024)] == [-1, -3]
