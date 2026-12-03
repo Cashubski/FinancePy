@@ -19,15 +19,15 @@ def test_calendar():
     set_date_format(DateFormatTypes.US_LONGEST)
     end_dt = Date(31, 12, 2030)
 
-    for cal_type in CalendarTypes:
+    for calendar_type in CalendarTypes:
 
         test_cases.banner("================================")
         test_cases.banner("================================")
 
         test_cases.header("CALENDAR", "HOLIDAY")
-        test_cases.print("STARTING", cal_type)
+        test_cases.print("STARTING", calendar_type)
 
-        cal = Calendar(cal_type)
+        cal = Calendar(calendar_type)
         next_dt = Date(31, 12, 2020)
 
         while next_dt < end_dt:
@@ -130,9 +130,9 @@ def test_fast_adjust():
         28,
     ]
 
-    for cal_type in CalendarTypes:
+    for calendar_type in CalendarTypes:
 
-        cal = Calendar(cal_type)
+        cal = Calendar(calendar_type)
 
         for y in years:
 
@@ -145,12 +145,12 @@ def test_fast_adjust():
                     except Exception:
                         continue
 
-                    for bd_type in BusDayAdjustTypes:
+                    for bus_day_adjust_type in BusDayAdjustTypes:
 
-                        a = cal.adjust(dt, bd_type)
-                        b = cal.fast_adjust(dt, bd_type)
+                        a = cal.adjust(dt, bus_day_adjust_type)
+                        b = cal.fast_adjust(dt, bus_day_adjust_type)
 
-                        assert a == b, f"Mismatch: {cal_type}, " f"{bd_type}, {dt}, {a}, {b}"
+                        assert a == b, f"Mismatch: {calendar_type}, " f"{bus_day_adjust_type}, {dt}, {a}, {b}"
 
 
 ########################################################################################
@@ -220,9 +220,9 @@ def test_joint_fast_adjust_matches_adjust():
         Date(31, 12, 2021),
     ]
 
-    for bd_type in list(BusDayAdjustTypes):
+    for bus_day_adjust_type in list(BusDayAdjustTypes):
         for dt in dates:
-            assert joint.fast_adjust(dt, bd_type) == joint.adjust(dt, bd_type)
+            assert joint.fast_adjust(dt, bus_day_adjust_type) == joint.adjust(dt, bus_day_adjust_type)
 
 
 def test_joint_add_business_days_round_trip():
@@ -252,10 +252,10 @@ def test_joint_holiday_list_is_union_of_lists():
 def test_joint_single_entry_and_duplicates_collapse():
 
     single = Calendar([CalendarTypes.UNITED_STATES])
-    assert single.cal_type == CalendarTypes.UNITED_STATES
+    assert single.calendar_type == CalendarTypes.UNITED_STATES
 
     duplicate = Calendar([CalendarTypes.UNITED_STATES, CalendarTypes.UNITED_STATES])
-    assert duplicate.cal_type == CalendarTypes.UNITED_STATES
+    assert duplicate.calendar_type == CalendarTypes.UNITED_STATES
 
 
 def test_joint_str_and_repr():

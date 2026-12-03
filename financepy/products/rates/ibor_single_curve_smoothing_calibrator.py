@@ -70,26 +70,37 @@ class IborSingleCurveSmoothingCalibrator(object):
         value_date = curve.anchor_dt
         out = np.zeros(len(curve.used_deposits) + len(curve.used_fras) + len(curve.used_swaps))
 
+        n_depos = len(curve.used_deposits)
+        n_fras = len(curve.used_fras)
+        n_swaps = len(curve.used_swaps)
+
+        out = np.zeros(n_depos + n_fras + n_swaps)
+
         idx = 0
+
         for depo in curve.used_deposits:
-            # do not need to be too exact here
-            acc_factor = datediff(depo.start_dt, depo.maturity_dt)
-            # as rate
-            r = -np.log(depo.value(value_date, curve) / depo.notional) / acc_factor
-            out[idx] = r
-            idx = idx + 1
+
+            model_rate = depo.fair_rate(curve)
+            market_rate = depo.deposit_rate
+
+            out[idx] = model_rate - market_rate
+            idx += 1
 
         for fra in curve.used_fras:
-            # do not need to be too exact here
-            acc_factor = datediff(fra.start_dt, fra.maturity_dt)
-            v = fra.value(value_date, curve) / fra.notional / acc_factor
-            out[idx] = v
-            idx = idx + 1
+
+            model_rate = fra.fair_rate(curve)
+            market_rate = fra.fra_rate
+
+            out[idx] = model_rate - market_rate
+            idx += 1
 
         for swap in curve.used_swaps:
-            v = swap.value(value_date, curve) / swap.fixed_leg.notional / swap.pv01(value_date, curve)
-            out[idx] = v
-            idx = idx + 1
+
+            model_rate = swap.swap_rate(value_date, curve)
+            market_rate = swap.fixed_leg.cpn
+
+            out[idx] = model_rate - market_rate
+            idx += 1
 
         return out
 

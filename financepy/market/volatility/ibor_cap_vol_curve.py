@@ -76,7 +76,7 @@ class IborCapVolCurve:
         self._cap_maturity_dts = cap_maturity_dts
 
         if not isinstance(accrual_dc_type, DayCountTypes):
-            raise FinError("Invalid accrual day count type.")
+            raise FinError("Invalid accrual day count basis type.")
 
         self.accrual_dc_type = accrual_dc_type
 

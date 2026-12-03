@@ -48,7 +48,7 @@ class CompositeDiscountCurve(DiscountCurve):
 
             if curve.curve_dc_type != self.curve_dc_type:
                 raise FinError(
-                    "Child curves must have the same curve day count type."
+                    "Child curves must have the same curve day count basis type."
                 )
 
     ###########################################################################

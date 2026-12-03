@@ -117,9 +117,9 @@ def test_dp_example():
     start_dt = Date(14, 11, 2011)
     end_dt = Date(14, 11, 2016)
     fixed_freq_type = FrequencyTypes.SEMI_ANNUAL
-    swap_cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    swap_calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     fixed_dc_type = DayCountTypes.THIRTY_E_360_ISDA
     fixed_leg_type = SwapTypes.PAY
     fixed_cpn = 0.0124
@@ -135,9 +135,9 @@ def test_dp_example():
         float_freq_type=FrequencyTypes.SEMI_ANNUAL,
         float_dc_type=DayCountTypes.ACT_360,
         notional=notional,
-        cal_type=swap_cal_type,
-        bd_type=bd_type,
-        dg_type=dg_type,
+        calendar_type=swap_calendar_type,
+        bus_day_adjust_type=bus_day_adjust_type,
+        date_gen_rule_type=date_gen_rule_type,
     )
 
     dts = [
@@ -195,7 +195,7 @@ def test_ibor_swap_end_of_month_aligns_coupon_grid():
                 fixed_freq_type=FrequencyTypes.QUARTERLY,
                 fixed_dc_type=DayCountTypes.ACT_360,
                 float_dc_type=DayCountTypes.ACT_360,
-                bd_type=BusDayAdjustTypes.NONE,
+                bus_day_adjust_type=BusDayAdjustTypes.NONE,
                 end_of_month=True,
             )
         )
@@ -224,7 +224,7 @@ def test_ibor_swap_end_of_month_handles_non_eom_effective_date():
         fixed_freq_type=FrequencyTypes.QUARTERLY,
         fixed_dc_type=DayCountTypes.ACT_360,
         float_dc_type=DayCountTypes.ACT_360,
-        bd_type=BusDayAdjustTypes.NONE,
+        bus_day_adjust_type=BusDayAdjustTypes.NONE,
         end_of_month=True,
     )
 
@@ -247,7 +247,7 @@ def test_ibor_swap_end_of_month_applies_to_float_leg_schedule():
         fixed_dc_type=DayCountTypes.ACT_360,
         float_freq_type=FrequencyTypes.QUARTERLY,
         float_dc_type=DayCountTypes.ACT_360,
-        bd_type=BusDayAdjustTypes.NONE,
+        bus_day_adjust_type=BusDayAdjustTypes.NONE,
         end_of_month=True,
     )
 

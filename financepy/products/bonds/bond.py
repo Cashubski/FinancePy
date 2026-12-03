@@ -156,9 +156,9 @@ class Bond:
         freq_type: FrequencyTypes,
         accrual_dc_type: DayCountTypes,
         ex_div_days: int = 0,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type=BusDayAdjustTypes.FOLLOWING,
-        dg_type=DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type=BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type=DateGenRuleTypes.BACKWARD,
         cpn_type=CouponType.FIXED,
     ) -> None:
         """Create Bond object by providing the issue date, maturity Date,
@@ -200,14 +200,14 @@ class Bond:
         self.ex_div_days = ex_div_days
 
         self.par = 100.0  # This is how price is quoted and amount at maturity
-        self.cal_type = cal_type
+        self.calendar_type = calendar_type
 
         self.cpn_dts = []  # can be holidays or weekend
         self.payment_dts = []  # Actual pay dts are adjusted to bus days
         self.flow_amounts = []
 
-        self.bd_type = bd_type
-        self.dg_type = dg_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
 
         self._calculate_cpn_dts()
         self._calculate_payment_dts()
@@ -231,16 +231,16 @@ class Bond:
         """
 
         # This should only be called once from init
-        # bd_type = BusDayAdjustTypes.FOLLOWING
-        # dg_type = DateGenRuleTypes.BACKWARD
+        # bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+        # date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
         self.cpn_dts = Schedule(
             self.issue_dt,
             self.maturity_dt,
             self.freq_type,
             CalendarTypes.NONE,
-            self.bd_type,
-            self.dg_type,
+            self.bus_day_adjust_type,
+            self.date_gen_rule_type,
             end_of_month=self.end_of_month,
         ).generate()
 
@@ -255,7 +255,7 @@ class Bond:
 
         # dts are adjusted forward to the next business day
         bus_day_adj_type = BusDayAdjustTypes.FOLLOWING
-        calendar = Calendar(self.cal_type)
+        calendar = Calendar(self.calendar_type)
 
         # Expect at least an issue date and a maturity date - if not - problem
         if len(self.cpn_dts) < 2:
@@ -1163,7 +1163,7 @@ class Bond:
 
         # 2. Ex-dividend logic
         self._calc_pcd_ncd(settle_dt)
-        cal = Calendar(self.cal_type)
+        cal = Calendar(self.calendar_type)
         self.ex_div_dt = cal.add_business_days(self._ncd, -self.ex_div_days)
 
         px_pv = 0.0
@@ -1305,7 +1305,7 @@ class Bond:
         self._calc_pcd_ncd(settle_dt)
 
         dc = DayCount(self.accrual_dc_type)
-        cal = Calendar(self.cal_type)
+        cal = Calendar(self.calendar_type)
 
         # Calculation of the ex-dividend date
         self.ex_div_dt = cal.add_business_days(self._ncd, -1 * self.ex_div_days)
@@ -1707,9 +1707,9 @@ class Bond:
         s += label_to_string("FREQUENCY", self.freq_type)
         s += label_to_string("DAY COUNT", self.accrual_dc_type)
         s += label_to_string("EX-DIVIDEND DAYS", self.ex_div_days)
-        s += label_to_string("CALENDAR TYPE", self.cal_type)
-        s += label_to_string("BUS DAYS ADJUST", self.bd_type)
-        s += label_to_string("DATE GEN RULE", self.dg_type)
+        s += label_to_string("CALENDAR TYPE", self.calendar_type)
+        s += label_to_string("BUS DAYS ADJUST", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self.date_gen_rule_type)
         s += label_to_string("COUPON TYPE", self.cpn_type, "")
 
         return s

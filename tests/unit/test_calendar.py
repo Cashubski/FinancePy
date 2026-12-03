@@ -1,5 +1,6 @@
 # Copyright (C) 2018, 2019, 2020 Dominic O'Kane
 
+import pytest
 from financepy.utils.calendar import Calendar, CalendarTypes
 from financepy.utils.calendar import BusDayAdjustTypes
 from financepy.utils.date import Date
@@ -49,13 +50,10 @@ def date_from_string(s):
 ########################################################################################
 
 
-import pytest
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+def test_add_business_days_round_trip(calendar_type):
 
-
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-def test_add_business_days_round_trip(cal_type):
-
-    cal = Calendar(cal_type)
+    cal = Calendar(calendar_type)
 
     start_dates = [
         Date(3, 1, 2020),
@@ -76,16 +74,16 @@ def test_add_business_days_round_trip(cal_type):
             back = cal.add_business_days(end, -n)
 
             assert back == start, (
-                f"{cal_type}: round-trip failed: "
+                f"{calendar_type}: round-trip failed: "
                 f"{start} + {n} business days = {end}, "
                 f"then back {-n} gives {back}"
             )
 
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-def test_add_business_days_from_non_business_day_lands_consistently(cal_type):
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+def test_add_business_days_from_non_business_day_lands_consistently(calendar_type):
 
-    cal = Calendar(cal_type)
+    cal = Calendar(calendar_type)
     start = Date(24, 12, 2021)
 
     if cal.is_business_day(start):
@@ -100,10 +98,10 @@ def test_add_business_days_from_non_business_day_lands_consistently(cal_type):
     assert prev_bd < start
 
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-def test_add_business_days_matches_day_by_day_count(cal_type):
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+def test_add_business_days_matches_day_by_day_count(calendar_type):
 
-    cal = Calendar(cal_type)
+    cal = Calendar(calendar_type)
 
     start = Date(3, 1, 2020)
 
@@ -118,15 +116,15 @@ def test_add_business_days_matches_day_by_day_count(cal_type):
                 count += 1
 
         assert cal.add_business_days(start, n) == d, (
-            f"{cal_type}: add_business_days disagrees with "
+            f"{calendar_type}: add_business_days disagrees with "
             f"day-by-day business-day counting for n={n}"
         )
 
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-def test_add_business_days_round_trip_from_business_days(cal_type):
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+def test_add_business_days_round_trip_from_business_days(calendar_type):
 
-    cal = Calendar(cal_type)
+    cal = Calendar(calendar_type)
 
     start_dates = [
         Date(3, 1, 2020),
@@ -147,27 +145,28 @@ def test_add_business_days_round_trip_from_business_days(cal_type):
             back = cal.add_business_days(end, -n)
 
             assert back == start, (
-                f"{cal_type}: {start} + {n} business days = {end}, "
+                f"{calendar_type}: {start} + {n} business days = {end}, "
                 f"then back gives {back}"
             )
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-def test_adjust_none_returns_same_date(cal_type):
-    cal = Calendar(cal_type)
+
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+def test_adjust_none_returns_same_date(calendar_type):
+    cal = Calendar(calendar_type)
     dt = Date(4, 7, 2020)
 
     assert cal.adjust(dt, BusDayAdjustTypes.NONE) == dt
 
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-@pytest.mark.parametrize("bd_type", list(BusDayAdjustTypes))
-def test_adjusted_date_is_business_day_unless_no_adjustment(cal_type, bd_type):
-    cal = Calendar(cal_type)
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+@pytest.mark.parametrize("bus_day_adjust_type", list(BusDayAdjustTypes))
+def test_adjusted_date_is_business_day_unless_no_adjustment(calendar_type, bus_day_adjust_type):
+    cal = Calendar(calendar_type)
     dt = Date(4, 7, 2020)
 
-    adjusted = cal.adjust(dt, bd_type)
+    adjusted = cal.adjust(dt, bus_day_adjust_type)
 
-    if cal_type is CalendarTypes.NONE or bd_type is BusDayAdjustTypes.NONE:
+    if calendar_type is CalendarTypes.NONE or bus_day_adjust_type is BusDayAdjustTypes.NONE:
         assert adjusted == dt
     else:
         assert cal.is_business_day(adjusted)
@@ -198,10 +197,10 @@ def test_us_government_securities_new_year_on_saturday():
 
 
 @pytest.mark.parametrize(
-    "cal_type", [CalendarTypes.UNITED_KINGDOM, CalendarTypes.LONDON]
+    "calendar_type", [CalendarTypes.UNITED_KINGDOM, CalendarTypes.LONDON]
 )
-def test_uk_moved_bank_holidays(cal_type):
-    cal = Calendar(cal_type)
+def test_uk_moved_bank_holidays(calendar_type):
+    cal = Calendar(calendar_type)
 
     # The usual Monday was a working day when the bank holiday was moved
     for dt in [
@@ -246,6 +245,7 @@ def test_toronto_new_year_on_saturday_observed_on_monday():
     for y in [2011, 2022, 2028]:
         assert cal.is_holiday(Date(3, 1, y)), y
 
+
 def test_italy_st_francis_national_holiday_from_2026():
     cal = Calendar(CalendarTypes.ITALY)
 
@@ -262,10 +262,10 @@ def test_italy_st_francis_national_holiday_from_2026():
 
 
 @pytest.mark.parametrize(
-    "cal_type", [CalendarTypes.UNITED_KINGDOM, CalendarTypes.LONDON]
+    "calendar_type", [CalendarTypes.UNITED_KINGDOM, CalendarTypes.LONDON]
 )
-def test_uk_one_off_bank_holidays(cal_type):
-    cal = Calendar(cal_type)
+def test_uk_one_off_bank_holidays(calendar_type):
+    cal = Calendar(calendar_type)
 
     # Royal weddings in 1981 and 2011 and the Millennium in 1999
     for dt in [Date(29, 7, 1981), Date(31, 12, 1999), Date(29, 4, 2011)]:
@@ -278,7 +278,7 @@ def test_uk_one_off_bank_holidays(cal_type):
 
 
 @pytest.mark.parametrize(
-    "cal_type",
+    "calendar_type",
     [
         CalendarTypes.AUSTRALIA,
         CalendarTypes.SYDNEY,
@@ -286,8 +286,8 @@ def test_uk_one_off_bank_holidays(cal_type):
         CalendarTypes.AUD_FX_SETTLEMENT,
     ],
 )
-def test_australia_national_day_of_mourning_2022(cal_type):
-    cal = Calendar(cal_type)
+def test_australia_national_day_of_mourning_2022(calendar_type):
+    cal = Calendar(calendar_type)
 
     assert cal.is_holiday(Date(22, 9, 2022))
     assert cal.adjust(Date(22, 9, 2022), BusDayAdjustTypes.FOLLOWING) == Date(23, 9, 2022)
@@ -335,48 +335,49 @@ def test_weekend_add_business_days_from_weekend_start():
     assert cal.add_business_days(Date(24, 10, 2026), -5) == Date(19, 10, 2026)
 
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-def test_add_zero_business_days_returns_same_date(cal_type):
-    cal = Calendar(cal_type)
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+def test_add_zero_business_days_returns_same_date(calendar_type):
+    cal = Calendar(calendar_type)
     dt = Date(24, 12, 2021)
 
     assert cal.add_business_days(dt, 0) == dt
 
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-def test_add_business_days_old_matches_new(cal_type):
-    cal = Calendar(cal_type)
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+def test_add_business_days_old_matches_new(calendar_type):
+    cal = Calendar(calendar_type)
     start = Date(3, 1, 2020)
 
     for n in [-20, -5, -1, 0, 1, 5, 20]:
         assert cal.add_business_days(start, n) == cal.add_business_days_old(start, n)
 
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-def test_get_holiday_list_contains_only_holidays(cal_type):
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+def test_get_holiday_list_contains_only_holidays(calendar_type):
 
-    cal = Calendar(cal_type)
+    cal = Calendar(calendar_type)
     set_date_format(DateFormatTypes.UK_LONGEST)
     for holiday in cal.get_holiday_list(2021):
         dt = date_from_string(holiday)
         assert cal.is_holiday(dt)
 
-@pytest.mark.parametrize("cal_type", list(CalendarTypes))
-@pytest.mark.parametrize("bd_type", list(BusDayAdjustTypes))
-def test_fast_adjust_matches_adjust(cal_type, bd_type):
 
-    cal = Calendar(cal_type)
+@pytest.mark.parametrize("calendar_type", list(CalendarTypes))
+@pytest.mark.parametrize("bus_day_adjust_type", list(BusDayAdjustTypes))
+def test_fast_adjust_matches_adjust(calendar_type, bus_day_adjust_type):
+
+    cal = Calendar(calendar_type)
 
     dates = [
-        Date(31,1,2021),
-        Date(28,2,2021),
-        Date(24,12,2021),
-        Date(25,12,2021),
-        Date(31,12,2021),
+        Date(31, 1, 2021),
+        Date(28, 2, 2021),
+        Date(24, 12, 2021),
+        Date(25, 12, 2021),
+        Date(31, 12, 2021),
     ]
 
     for dt in dates:
-        assert cal.fast_adjust(dt, bd_type) == cal.adjust(dt, bd_type)
+        assert cal.fast_adjust(dt, bus_day_adjust_type) == cal.adjust(dt, bus_day_adjust_type)
 
 
 ########################################################################################
@@ -437,8 +438,8 @@ def test_joint_adjust_skips_holidays_of_both_markets():
     assert joint.adjust(good_friday, BusDayAdjustTypes.FOLLOWING) == Date(6, 4, 2021)
 
 
-@pytest.mark.parametrize("bd_type", list(BusDayAdjustTypes))
-def test_joint_fast_adjust_matches_adjust(bd_type):
+@pytest.mark.parametrize("bus_day_adjust_type", list(BusDayAdjustTypes))
+def test_joint_fast_adjust_matches_adjust(bus_day_adjust_type):
 
     joint = Calendar(JOINT_US_UK)
 
@@ -451,7 +452,7 @@ def test_joint_fast_adjust_matches_adjust(bd_type):
     ]
 
     for dt in dates:
-        assert joint.fast_adjust(dt, bd_type) == joint.adjust(dt, bd_type)
+        assert joint.fast_adjust(dt, bus_day_adjust_type) == joint.adjust(dt, bus_day_adjust_type)
 
 
 def test_joint_add_business_days_round_trip():
@@ -481,10 +482,10 @@ def test_joint_holiday_list_is_union_of_lists():
 def test_joint_single_entry_and_duplicates_collapse():
 
     single = Calendar([CalendarTypes.UNITED_STATES])
-    assert single.cal_type == CalendarTypes.UNITED_STATES
+    assert single.calendar_type == CalendarTypes.UNITED_STATES
 
     duplicate = Calendar([CalendarTypes.UNITED_STATES, CalendarTypes.UNITED_STATES])
-    assert duplicate.cal_type == CalendarTypes.UNITED_STATES
+    assert duplicate.calendar_type == CalendarTypes.UNITED_STATES
 
 
 def test_joint_str_and_repr():

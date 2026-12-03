@@ -41,9 +41,9 @@ class EquitySwapLeg:
         quantity: float = 1.0,  # Quantity at effective date
         payment_lag: int = 0,
         return_type: ReturnTypes = ReturnTypes.TOTAL_RETURN,
-        cal_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
         end_of_month: bool = False,
     ) -> None:
         """Create the equity leg of a swap contract giving the contract start
@@ -57,8 +57,8 @@ class EquitySwapLeg:
         else:
             termination_dt = effective_dt.add_tenor(term_dt_or_tenor)
 
-        calendar = Calendar(cal_type)
-        self.maturity_dt = calendar.adjust(termination_dt, bd_type)
+        calendar = Calendar(calendar_type)
+        self.maturity_dt = calendar.adjust(termination_dt, bus_day_adjust_type)
 
         if effective_dt > self.maturity_dt:
             raise FinError("Effective date after maturity date")
@@ -89,9 +89,9 @@ class EquitySwapLeg:
         self.return_type = return_type
 
         self.accrual_dc_type = accrual_dc_type
-        self.cal_type = cal_type
-        self.bd_type = bd_type
-        self.dg_type = dg_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
         self.end_of_month = end_of_month
 
         self.start_accd_dts = []
@@ -124,9 +124,9 @@ class EquitySwapLeg:
             self.effective_dt,
             self.maturity_dt,
             self.freq_type,
-            self.cal_type,
-            self.bd_type,
-            self.dg_type,
+            self.calendar_type,
+            self.bus_day_adjust_type,
+            self.date_gen_rule_type,
             end_of_month=self.end_of_month,
         )
 
@@ -144,7 +144,7 @@ class EquitySwapLeg:
         prev_dt = schedule_dts[0]
 
         day_counter = DayCount(self.accrual_dc_type)
-        calendar = Calendar(self.cal_type)
+        calendar = Calendar(self.calendar_type)
 
         # All the lists end up with the same length
         for next_dt in schedule_dts[1:]:
@@ -577,9 +577,9 @@ class EquitySwapLeg:
         s += label_to_string("RETURN TYPE", self.return_type)
         s += label_to_string("FREQUENCY", self.freq_type)
         s += label_to_string("DC_TYPE", self.accrual_dc_type)
-        s += label_to_string("CALENDAR", self.cal_type)
-        s += label_to_string("BUS DAY ADJUST", self.bd_type)
-        s += label_to_string("DATE GEN TYPE", self.dg_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
+        s += label_to_string("BUS DAY ADJUST", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN TYPE", self.date_gen_rule_type)
         return s
 
 

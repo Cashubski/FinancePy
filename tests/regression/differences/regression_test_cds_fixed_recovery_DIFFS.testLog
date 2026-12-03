@@ -1,3 +1,13 @@
 EXAMINING CHANGES IN NEW OUTPUT AND GOLDEN FOR Module: regression_test_cds_fixed_recovery 
-Analysis of  regression_test_cds_fixed_recovery  completed with  0  errors and  1  warnings. 
-NUM LINES: 143 ====> ERRORS: 0  WARNINGS: 1 
+Row#  46  ERROR -  1  DIFFERENCE(S) IN ROW  46 
+Row#  46  HEADER:  ==> ['HEADER', 'FAST VALUATIONS', 'VALUE'] 
+Row#  46  GOLDEN : ==> RESULTS,APPROX CURVE RECOVERY DV01,374.41520970 
+Row#  46  COMPARE: ==> RESULTS,APPROX CURVE RECOVERY DV01,1153.28678868 
+ 
+Row#  108  ERROR -  1  DIFFERENCE(S) IN ROW  108 
+Row#  108  HEADER:  ==> ['HEADER', 'LABEL', 'VALUE'] 
+Row#  108  GOLDEN : ==> RESULTS,APPROX RECOVERY DV01,259.54260316 
+Row#  108  COMPARE: ==> RESULTS,APPROX RECOVERY DV01,4803.91917685 
+ 
+Analysis of  regression_test_cds_fixed_recovery  completed with  2  errors and  1  warnings. 
+NUM LINES: 143 ====> ERRORS: 2  WARNINGS: 1 

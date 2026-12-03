@@ -65,9 +65,9 @@
 #                  notional=ONE_MILLION,
 #                  float_freq_type=FrequencyTypes.QUARTERLY,
 #                  float_dc_type=DayCountTypes.THIRTY_E_360,
-#                  cal_type=CalendarTypes.WEEKEND,
-#                  bd_type=BusDayAdjustTypes.FOLLOWING,
-#                  dg_type=DateGenRuleTypes.BACKWARD):
+#                  calendar_type=CalendarTypes.WEEKEND,
+#                  bus_day_adjust_type=BusDayAdjustTypes.FOLLOWING,
+#                  date_gen_rule_type=DateGenRuleTypes.BACKWARD):
 #         """ Create a Bermudan swaption contract. This is an option to enter
 #         into a swap at a fixed cpn on all of the fixed leg cpn dates
 #         until the exercise date. """
@@ -98,18 +98,18 @@
 #                 "Unknown Float Frequency type " +
 #                 str(fixed_freq_type))
 
-#         if cal_type not in CalendarTypes:
-#             raise FinError("Unknown Calendar type " + str(cal_type))
+#         if calendar_type not in CalendarTypes:
+#             raise FinError("Unknown Calendar type " + str(calendar_type))
 
-#         if bd_type not in BusDayAdjustTypes:
+#         if bus_day_adjust_type not in BusDayAdjustTypes:
 #             raise FinError(
 #                 "Unknown Business Day Adjust type " +
-#                 str(bd_type))
+#                 str(bus_day_adjust_type))
 
-#         if dg_type not in DateGenRuleTypes:
+#         if date_gen_rule_type not in DateGenRuleTypes:
 #             raise FinError(
 #                 "Unknown Date Gen Rule type " +
-#                 str(dg_type))
+#                 str(date_gen_rule_type))
 
 #         self.exercise_dt = exercise_dt
 #         self.maturity_dt = maturity_dt
@@ -120,9 +120,9 @@
 #         self.float_freq_type = float_freq_type
 #         self.float_dc_type = float_dc_type
 
-#         self.cal_type = cal_type
-#         self.bd_type = bd_type
-#         self.dg_type = dg_type
+#         self.calendar_type = calendar_type
+#         self.bus_day_adjust_type = bus_day_adjust_type
+#         self.date_gen_rule_type = date_gen_rule_type
 
 #         self.pv01 = None
 #         self.fwd_swap_rate = None
@@ -152,9 +152,9 @@
 #                             self.float_freq_type,
 #                             self.float_dc_type,
 #                             pay_fixedFlag,
-#                             self.cal_type,
-#                             self.bd_type,
-#                             self.dg_type)
+#                             self.calendar_type,
+#                             self.bus_day_adjust_type,
+#                             self.date_gen_rule_type)
 
 #         swap.generate_flows()
 #         cpn_times = []

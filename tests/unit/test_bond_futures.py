@@ -201,8 +201,8 @@ def repo_bond():
         0.06,
         FrequencyTypes.SEMI_ANNUAL,
         DayCountTypes.ACT_ACT_ICMA,
-        cal_type=CalendarTypes.NONE,
-        bd_type=BusDayAdjustTypes.NONE,
+        calendar_type=CalendarTypes.NONE,
+        bus_day_adjust_type=BusDayAdjustTypes.NONE,
     )
 
 

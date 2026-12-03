@@ -38,7 +38,7 @@ def test_forward_starting_cap_floor_expiries_from_value_date(opt_type, strike, m
         strike,
         freq_type=FrequencyTypes.QUARTERLY,
         accrual_dc_type=DayCountTypes.ACT_360,
-        cal_type=CalendarTypes.NONE,
+        calendar_type=CalendarTypes.NONE,
     )
 
     value = cap_floor.value(VALUE_DT, curve, model)

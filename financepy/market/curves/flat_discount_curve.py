@@ -51,7 +51,7 @@ class FlatDiscountCurve(DiscountCurve):
         self.freq_type = freq_type
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid curve day count type.")
+            raise FinError("Invalid curve day count basis type.")
 
         self.curve_dc_type = curve_dc_type
 
@@ -60,10 +60,9 @@ class FlatDiscountCurve(DiscountCurve):
 
         # Set up an annual grid of times and discount factors for insight
         years = np.linspace(0.0, 1.0, 2)
-        self._df_dates = self.anchor_dt.add_years(years)
-        self._times = times_from_dates(self.anchor_dt,
-                                       self._df_dates,
-                                       self.curve_dc_type)
+        self._df_dts = self.anchor_dt.add_years(years)
+        self._times = times_from_dates(self.anchor_dt, self._df_dts, self.curve_dc_type)
+
         self._dfs = self.df_t(self._times)
 
     ###########################################################################

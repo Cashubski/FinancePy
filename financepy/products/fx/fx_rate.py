@@ -61,10 +61,10 @@ import math
 #     def spot_date(self, trade_dt: Date) -> Date:
 #         """Return the conventional FX spot settlement date."""
 
-#         cal_type_1 = get_currency_calendar_type(self.ccy1)
-#         cal_type_2 = get_currency_calendar_type(self.ccy2)
+#         calendar_type_1 = get_currency_calendar_type(self.ccy1)
+#         calendar_type_2 = get_currency_calendar_type(self.ccy2)
 
-#         calendar = Calendar([cal_type_1, cal_type_2])
+#         calendar = Calendar([calendar_type_1, calendar_type_2])
 
 #         spot_lag = G_FX_CONVENTIONS[self.currency_pair].spot_lag
 

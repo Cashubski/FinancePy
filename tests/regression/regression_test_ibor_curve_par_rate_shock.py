@@ -33,7 +33,7 @@ def test_ibor_curve_par_rate_shocker():
     depos = []
     spot_days = 2
     settle_dt = value_dt.add_weekdays(spot_days)
-    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, cal_type=cal)
+    depo = IborDeposit(settle_dt, "3M", 4.2 / 100.0, depo_dcc_type, calendar_type=cal)
     depos.append(depo)
 
     fra_dcc_type = DayCountTypes.ACT_360
@@ -43,7 +43,7 @@ def test_ibor_curve_par_rate_shocker():
         "3M",
         4.20 / 100.0,
         fra_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     fras.append(fra)
 
@@ -59,7 +59,7 @@ def test_ibor_curve_par_rate_shocker():
         4.20 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -69,7 +69,7 @@ def test_ibor_curve_par_rate_shocker():
         4.30 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
     swap = IborSwap(
@@ -79,7 +79,7 @@ def test_ibor_curve_par_rate_shocker():
         4.70 / 100.0,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
     )
     swaps.append(swap)
 

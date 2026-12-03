@@ -5,7 +5,7 @@ from typing import List, Union
 
 from ...utils.tenor import Tenor
 from ...utils.date import Date, datediff
-from ...utils.compounding import CompoundingTypes
+from ...utils.frequency import FrequencyTypes
 from ...utils.day_count import DayCountTypes
 from ...utils.global_vars import G_BASIS_POINT
 from ...market.curves.discount_curve import DiscountCurve
@@ -26,7 +26,7 @@ def par_rate_risk_report(
     base_curve: IborSingleCurve,
     trades: list,
     trade_labels: list = None,
-    bump_size: float=1.0 * G_BASIS_POINT,
+    bump_size: float = 1.0 * G_BASIS_POINT,
 ):
     """Calculate deltas (change in value to 1bp bump) of the trades to all
     benchmarks in the base curve. Supported trades are depos, fras, swaps.
@@ -83,7 +83,7 @@ def forward_rate_risk_report(
     grid_bucket_tenor: str,
     trades: list,
     trade_labels: list = None,
-    bump_size: float=1.0 * G_BASIS_POINT,
+    bump_size: float = 1.0 * G_BASIS_POINT,
 ):
     """Generate forward rate deltas (forward delta ladder) risk report, which
     is the sensitivity of trades to bucketed shocks of the instantaneous (ON)
@@ -125,7 +125,7 @@ def forward_rate_risk_report_custom_grid(
     trades: list,
     grid_labels: list = None,
     trade_labels: list = None,
-    bump_size: float=1.0 * G_BASIS_POINT,
+    bump_size: float = 1.0 * G_BASIS_POINT,
 ):
     """Generate forward rate deltas risk report, which is the sensitivity of
     trades to bucketed shocks of the instantaneous (ON) forward rates. Here
@@ -186,7 +186,7 @@ def forward_rate_risk_report_custom_grid(
             start_dt,
             maturity_dt,
             DayCountTypes.ACT_365F,
-            CompoundingTypes.MMKT,
+            FrequencyTypes.SIMPLE_INTEREST,
         )
         risk_report.loc[fwdrate_idx, "market_rate"] = base_rate
 
@@ -210,7 +210,7 @@ def carry_rolldown_report(
     grid_bucket_tenor: Union[str, Tenor],
     trades: list,
     trade_labels: list = None,
-    bump_size: float=1.0 * G_BASIS_POINT,
+    bump_size: float = 1.0 * G_BASIS_POINT,
 ):
     """Generate carry and rolldown risk report based on the sensitivity of
     trades to bucketed shocks of the instantaneous (ON) forward rates. Here
@@ -312,7 +312,7 @@ def _grid_from_dates_tenor(grid_last_date, grid_bucket_tenor: Union[str, Tenor],
     while d < grid_last_date:
         d = d.add_tenor(bucket_tenor)
         grid.append(d)
-        grid_labels.append(f"{count *bucket_tenor}x{bucket_tenor}")
+        grid_labels.append(f"{count * bucket_tenor}x{bucket_tenor}")
         count += 1
     grid[-1] = grid_last_date
     return grid, grid_labels

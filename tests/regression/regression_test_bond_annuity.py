@@ -29,9 +29,9 @@ def test_bond_annuity():
     maturity_dt = Date(20, 6, 2019)
     coupon = 0.05
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     accrual_dc_type = DayCountTypes.ACT_360
     face = 1000000
 
@@ -40,9 +40,9 @@ def test_bond_annuity():
         coupon,
         freq_type,
         accrual_dc_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     annuity.calculate_payments(settle_dt, face)
@@ -61,9 +61,9 @@ def test_bond_annuity():
     maturity_dt = Date(20, 6, 2028)
     coupon = 0.05
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     accrual_dc_type = DayCountTypes.ACT_360
 
     annuity = BondAnnuity(
@@ -71,9 +71,9 @@ def test_bond_annuity():
         coupon,
         freq_type,
         accrual_dc_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     annuity.calculate_payments(settle_dt, face)
@@ -92,9 +92,9 @@ def test_bond_annuity():
     maturity_dt = Date(20, 6, 2028)
     coupon = 0.05
     freq_type = FrequencyTypes.MONTHLY
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     accrual_dc_type = DayCountTypes.ACT_360
 
     annuity = BondAnnuity(
@@ -102,9 +102,9 @@ def test_bond_annuity():
         coupon,
         freq_type,
         accrual_dc_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     annuity.calculate_payments(settle_dt, face)
@@ -123,9 +123,9 @@ def test_bond_annuity():
     maturity_dt = Date(20, 6, 2028)
     coupon = 0.05
     freq_type = FrequencyTypes.ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
     accrual_dc_type = DayCountTypes.ACT_360
 
     annuity = BondAnnuity(
@@ -133,9 +133,9 @@ def test_bond_annuity():
         coupon,
         freq_type,
         accrual_dc_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     annuity.calculate_payments(settle_dt, face)
@@ -154,9 +154,9 @@ def test_bond_annuity():
     maturity_dt = Date(20, 6, 2028)
     coupon = 0.05
     freq_type = FrequencyTypes.ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
     accrual_dc_type = DayCountTypes.ACT_360
 
     annuity = BondAnnuity(
@@ -164,9 +164,9 @@ def test_bond_annuity():
         coupon,
         freq_type,
         accrual_dc_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     annuity.calculate_payments(settle_dt, face)
@@ -185,9 +185,9 @@ def test_bond_annuity():
     maturity_dt = Date(20, 6, 2028)
     coupon = 0.05
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
     accrual_dc_type = DayCountTypes.ACT_360
 
     annuity = BondAnnuity(
@@ -195,9 +195,9 @@ def test_bond_annuity():
         coupon,
         freq_type,
         accrual_dc_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     annuity.calculate_payments(settle_dt, face)

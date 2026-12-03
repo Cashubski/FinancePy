@@ -35,7 +35,7 @@ class BondInflation(Bond):
         ex_div_days: int,  # Value of CPI index at bond issue date
         base_cpi_value: float,  # CPI value at issue
         num_ex_dividend_days: int = 0,
-        cal_type: CalendarTypes = CalendarTypes.NONE,
+        calendar_type: CalendarTypes = CalendarTypes.NONE,
     ) -> None:
         """Create InflationBond object by providing Maturity, Frequency,
         coupon, frequency and the accrual convention type. You must also supply
@@ -50,7 +50,7 @@ class BondInflation(Bond):
             freq_type,
             accrual_dc_type,
             ex_div_days,
-            cal_type,
+            calendar_type,
         )
 
         check_argument_types(self.__init__, locals())
@@ -76,7 +76,7 @@ class BondInflation(Bond):
         self.redemption = 1.0  # Amount paid at maturity
         self.num_ex_dividend_days = num_ex_dividend_days
         self.inflation_accrued_int = 0.0
-        self.cal_type = cal_type
+        self.calendar_type = calendar_type
         self.cpn_dts = []
         self.flow_amounts = []
 

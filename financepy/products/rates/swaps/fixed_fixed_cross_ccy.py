@@ -44,9 +44,9 @@ class FixedFixedCrossCurrencySwap:
         float_freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         float_dc_type: DayCountTypes = DayCountTypes.THIRTY_E_360,
         notional: float = ONE_MILLION,
-        cal_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ):
         """Create an interest rate swap contract giving the contract start
         date, its maturity, fixed cpn, fixed leg frequency, fixed leg day
@@ -64,8 +64,8 @@ class FixedFixedCrossCurrencySwap:
         else:
             self._termination_dt = effective_dt.add_tenor(term_dt_or_tenor)
 
-        calendar = Calendar(cal_type)
-        self.maturity_dt = calendar.adjust(self._termination_dt, bd_type)
+        calendar = Calendar(calendar_type)
+        self.maturity_dt = calendar.adjust(self._termination_dt, bus_day_adjust_type)
 
         if effective_dt > self.maturity_dt:
             raise FinError("Start date after maturity date")
@@ -84,9 +84,9 @@ class FixedFixedCrossCurrencySwap:
 
         self._fixed_leg_type = fixed_leg_type
 
-        self._cal_type = cal_type
-        self._bd_type = bd_type
-        self._dg_type = dg_type
+        self._calendar_type = calendar_type
+        self._bus_day_adjust_type = bus_day_adjust_type
+        self._date_gen_rule_type = date_gen_rule_type
 
         # These are generated immediately as they are for the entire
         # life of the swap. Given a valuation date we can determine
@@ -158,9 +158,9 @@ class FixedFixedCrossCurrencySwap:
             self.effective_dt,
             self._termination_dt,
             self._fixed_freq_type,
-            self._cal_type,
-            self._bd_type,
-            self._dg_type,
+            self._calendar_type,
+            self._bus_day_adjust_type,
+            self._date_gen_rule_type,
         ).generate()
 
     ##########################################################################
@@ -172,9 +172,9 @@ class FixedFixedCrossCurrencySwap:
             self.effective_dt,
             self._termination_dt,
             self._float_freq_type,
-            self._cal_type,
-            self._bd_type,
-            self._dg_type,
+            self._calendar_type,
+            self._bus_day_adjust_type,
+            self._date_gen_rule_type,
         ).generate()
 
     ##########################################################################
@@ -589,9 +589,9 @@ class FixedFixedCrossCurrencySwap:
         s += label_to_string("FLOAT FREQUENCY", self._float_freq_type)
         s += label_to_string("FIXED DAY COUNT", self._fixed_dc_type)
         s += label_to_string("FLOAT DAY COUNT", self._float_dc_type)
-        s += label_to_string("CALENDAR", self._cal_type)
-        s += label_to_string("BUS DAY RULE", self._bd_type)
-        s += label_to_string("DATE GEN TYPE", self._dg_type)
+        s += label_to_string("CALENDAR", self._calendar_type)
+        s += label_to_string("BUS DAY RULE", self._bus_day_adjust_type)
+        s += label_to_string("DATE GEN TYPE", self._date_gen_rule_type)
         return s
 
     ########################################################################################

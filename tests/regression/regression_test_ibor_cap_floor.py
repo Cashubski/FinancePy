@@ -356,10 +356,10 @@ def test_ibor_cap_floor_ql_example():
 
     start_dt = Date(14, 6, 2016)
     end_dt = Date(14, 6, 2026)
-    cal_type = CalendarTypes.UNITED_STATES
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    calendar_type = CalendarTypes.UNITED_STATES
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
     freq_type = FrequencyTypes.QUARTERLY
-    dg_type = DateGenRuleTypes.FORWARD
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
     last_fixing = 0.0065560
     notional = 1000000
     dc_type = DayCountTypes.ACT_360
@@ -375,9 +375,9 @@ def test_ibor_cap_floor_ql_example():
         freq_type,
         dc_type,
         notional,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     black_vol = 0.547295

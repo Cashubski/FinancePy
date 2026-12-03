@@ -397,7 +397,7 @@ class Calendar:
     convention and then applies that to any date that falls on a holiday in the
     specified calendar."""
 
-    def __init__(self, cal_type: CalendarTypes | list | tuple) -> None:
+    def __init__(self, calendar_type: CalendarTypes | list | tuple) -> None:
         """Create a calendar based on a specified calendar type.
 
         A list or tuple of calendar types creates a joint calendar whose
@@ -407,32 +407,32 @@ class Calendar:
         with a USD SOFR leg and a EUR fixed leg would use
         Calendar([CalendarTypes.US_GOVERNMENT_SECURITIES, CalendarTypes.TARGET])."""
 
-        if isinstance(cal_type, (list, tuple)):
+        if isinstance(calendar_type, (list, tuple)):
 
-            cal_types = []
-            for ct in cal_type:
+            calendar_types = []
+            for ct in calendar_type:
                 if not isinstance(ct, CalendarTypes):
                     raise FinError("Invalid calendar type " + str(ct))
-                if ct not in cal_types:
-                    cal_types.append(ct)
+                if ct not in calendar_types:
+                    calendar_types.append(ct)
 
-            if len(cal_types) == 0:
+            if len(calendar_types) == 0:
                 raise FinError("Calendar type list is empty")
 
-            if len(cal_types) == 1:
+            if len(calendar_types) == 1:
                 # A single-entry list is just that calendar
-                cal_type = cal_types[0]
+                calendar_type = calendar_types[0]
             else:
-                # Joint calendar: cal_type holds the constituent types as a
+                # Joint calendar: calendar_type holds the constituent types as a
                 # tuple so it never compares equal to a CalendarTypes member
-                self.cal_type = tuple(cal_types)
-                self._joint_cals = [Calendar(ct) for ct in cal_types]
+                self.calendar_type = tuple(calendar_types)
+                self._joint_cals = [Calendar(ct) for ct in calendar_types]
                 return
 
-        if cal_type not in CalendarTypes:
-            raise FinError("Invalid calendar type " + str(cal_type))
+        if calendar_type not in CalendarTypes:
+            raise FinError("Invalid calendar type " + str(calendar_type))
 
-        self.cal_type = cal_type
+        self.calendar_type = calendar_type
 
     ####################################################################################
 
@@ -446,26 +446,26 @@ class Calendar:
     ####################################################################################
 
     @lru_cache(maxsize=None)
-    def adjust_cached(self, dt: "Date", bd_type: "BusDayAdjustTypes") -> "Date":
-        return self.adjust(dt, bd_type)
+    def adjust_cached(self, dt: "Date", bus_day_adjust_type: "BusDayAdjustTypes") -> "Date":
+        return self.adjust(dt, bus_day_adjust_type)
 
     ####################################################################################
 
-    def adjust(self, dt: Date, bd_type: BusDayAdjustTypes):
+    def adjust(self, dt: Date, bus_day_adjust_type: BusDayAdjustTypes):
         """Adjust a payment date if it falls on a holiday according to the
         specified business day convention."""
 
-        if isinstance(bd_type, BusDayAdjustTypes) is False:
-            raise FinError("Invalid type passed. Need Finbd_type")
+        if isinstance(bus_day_adjust_type, BusDayAdjustTypes) is False:
+            raise FinError("Invalid type passed. Need Finbus_day_adjust_type")
 
         # If calendar type is NONE then every day is a business day
-        if self.cal_type == CalendarTypes.NONE:
+        if self.calendar_type == CalendarTypes.NONE:
             return dt
 
-        if bd_type == BusDayAdjustTypes.NONE:
+        if bus_day_adjust_type == BusDayAdjustTypes.NONE:
             return dt
 
-        if bd_type == BusDayAdjustTypes.FOLLOWING:
+        if bus_day_adjust_type == BusDayAdjustTypes.FOLLOWING:
 
             # step forward until we find a business day
             while self.is_business_day(dt) is False:
@@ -473,7 +473,7 @@ class Calendar:
 
             return dt
 
-        if bd_type == BusDayAdjustTypes.MODIFIED_FOLLOWING:
+        if bus_day_adjust_type == BusDayAdjustTypes.MODIFIED_FOLLOWING:
 
             d_start = dt.d
             m_start = dt.m
@@ -493,7 +493,7 @@ class Calendar:
 
             return dt
 
-        if bd_type == BusDayAdjustTypes.PRECEDING:
+        if bus_day_adjust_type == BusDayAdjustTypes.PRECEDING:
 
             # if the business day is in the next month look back
             # for previous first business day one day at a time
@@ -502,7 +502,7 @@ class Calendar:
 
             return dt
 
-        if bd_type == BusDayAdjustTypes.MODIFIED_PRECEDING:
+        if bus_day_adjust_type == BusDayAdjustTypes.MODIFIED_PRECEDING:
 
             d_start = dt.d
             m_start = dt.m
@@ -522,22 +522,22 @@ class Calendar:
 
             return dt
 
-        raise FinError("Unknown adjustment convention" + str(bd_type))
+        raise FinError("Unknown adjustment convention" + str(bus_day_adjust_type))
 
     ####################################################################################
 
-    def fast_adjust(self, dt: Date, bd_type: BusDayAdjustTypes):
+    def fast_adjust(self, dt: Date, bus_day_adjust_type: BusDayAdjustTypes):
         """Fast adjust a payment date using business day conventions."""
 
-        if not isinstance(bd_type, BusDayAdjustTypes):
+        if not isinstance(bus_day_adjust_type, BusDayAdjustTypes):
             raise FinError("Invalid type passed. Need BusDayAdjustTypes")
 
         # If no calendar or no adjustment, nothing to do
-        if self.cal_type == CalendarTypes.NONE or bd_type == BusDayAdjustTypes.NONE:
+        if self.calendar_type == CalendarTypes.NONE or bus_day_adjust_type == BusDayAdjustTypes.NONE:
             return dt
 
         # FOLLOWING convention
-        if bd_type == BusDayAdjustTypes.FOLLOWING:
+        if bus_day_adjust_type == BusDayAdjustTypes.FOLLOWING:
             if dt.is_weekend():
                 # jump directly to Monday
                 if dt.weekday == Date.SAT:
@@ -550,7 +550,7 @@ class Calendar:
             return dt
 
         # MODIFIED FOLLOWING convention
-        if bd_type == BusDayAdjustTypes.MODIFIED_FOLLOWING:
+        if bus_day_adjust_type == BusDayAdjustTypes.MODIFIED_FOLLOWING:
             m_start = dt.m
             orig_dt = dt
 
@@ -575,7 +575,7 @@ class Calendar:
             return dt
 
         # PRECEDING convention
-        if bd_type == BusDayAdjustTypes.PRECEDING:
+        if bus_day_adjust_type == BusDayAdjustTypes.PRECEDING:
             if dt.is_weekend():
                 if dt.weekday == Date.SAT:
                     dt = dt.add_days(-1)
@@ -586,7 +586,7 @@ class Calendar:
             return dt
 
         # MODIFIED PRECEDING convention
-        if bd_type == BusDayAdjustTypes.MODIFIED_PRECEDING:
+        if bus_day_adjust_type == BusDayAdjustTypes.MODIFIED_PRECEDING:
             m_start = dt.m
             orig_dt = dt
 
@@ -610,7 +610,7 @@ class Calendar:
                     dt = dt.add_days(1)
             return dt
 
-        raise FinError("Unknown adjustment convention: " + str(bd_type))
+        raise FinError("Unknown adjustment convention: " + str(bus_day_adjust_type))
 
     ####################################################################################
 
@@ -626,7 +626,7 @@ class Calendar:
         if num_days == 0:
             return start_dt
 
-        if self.cal_type == CalendarTypes.NONE:
+        if self.calendar_type == CalendarTypes.NONE:
             return start_dt.add_days(num_days)
 
         step = 1 if num_days > 0 else -1
@@ -635,7 +635,7 @@ class Calendar:
 
         # Safe fast path for weekend-only calendar (whole weeks only
         # preserve the weekday when starting on a business day)
-        if self.cal_type == CalendarTypes.WEEKEND and self.is_business_day(dt):
+        if self.calendar_type == CalendarTypes.WEEKEND and self.is_business_day(dt):
             weeks, days_left = divmod(days_left, 5)
             dt = dt.add_days(step * 7 * weeks)
 
@@ -697,7 +697,7 @@ class Calendar:
         self._validate_year(dt)
 
         # Every day is a business day when the Calendar is NONE
-        if self.cal_type == CalendarTypes.NONE:
+        if self.calendar_type == CalendarTypes.NONE:
             return True
 
         # For all calendars so far, SAT and SUN are not business days
@@ -719,7 +719,7 @@ class Calendar:
 
         self._validate_year(dt)
 
-        if isinstance(self.cal_type, tuple):
+        if isinstance(self.calendar_type, tuple):
             # Joint calendar: a holiday in any constituent calendar
             for cal in self._joint_cals:
                 if cal.is_holiday(dt):
@@ -730,89 +730,89 @@ class Calendar:
         day_in_year = dt.excel_dt - start_dt.excel_dt + 1
         weekday = dt.weekday
 
-        if self.cal_type == CalendarTypes.NONE:
+        if self.calendar_type == CalendarTypes.NONE:
             return self.holiday_none(dt)
 
-        if self.cal_type == CalendarTypes.WEEKEND:
+        if self.calendar_type == CalendarTypes.WEEKEND:
             return self.holiday_weekend(dt)
 
-        if self.cal_type == CalendarTypes.AUSTRALIA:
+        if self.calendar_type == CalendarTypes.AUSTRALIA:
             return self.holiday_australia(dt, day_in_year, weekday)
 
-        if self.cal_type == CalendarTypes.AUSTRALIA_RITS:
+        if self.calendar_type == CalendarTypes.AUSTRALIA_RITS:
             return self.holiday_australia_rits(dt, weekday)
 
-        if self.cal_type == CalendarTypes.AUD_FX_SETTLEMENT:
+        if self.calendar_type == CalendarTypes.AUD_FX_SETTLEMENT:
             return self.holiday_aud_fx_settlement(dt, day_in_year, weekday)
 
-        if self.cal_type == CalendarTypes.CANADA:
+        if self.calendar_type == CalendarTypes.CANADA:
             return self.holiday_canada(dt, day_in_year, weekday)
 
-        if self.cal_type == CalendarTypes.FRANCE:
+        if self.calendar_type == CalendarTypes.FRANCE:
             return self.holiday_france(dt, day_in_year)
 
-        if self.cal_type == CalendarTypes.GERMANY:
+        if self.calendar_type == CalendarTypes.GERMANY:
             return self.holiday_germany(dt, day_in_year)
 
-        if self.cal_type == CalendarTypes.HONG_KONG:
+        if self.calendar_type == CalendarTypes.HONG_KONG:
             return self.holiday_hong_kong(dt, weekday)
 
-        if self.cal_type == CalendarTypes.ITALY:
+        if self.calendar_type == CalendarTypes.ITALY:
             return self.holiday_italy(dt, day_in_year)
 
-        if self.cal_type == CalendarTypes.JAPAN:
+        if self.calendar_type == CalendarTypes.JAPAN:
             return self.holiday_japan(dt, weekday)
 
-        if self.cal_type == CalendarTypes.LONDON:
+        if self.calendar_type == CalendarTypes.LONDON:
             return self.holiday_london(dt, day_in_year, weekday)
 
-        if self.cal_type == CalendarTypes.NEW_YORK:
+        if self.calendar_type == CalendarTypes.NEW_YORK:
             return self.holiday_new_york(dt, weekday)
 
-        if self.cal_type == CalendarTypes.NEW_ZEALAND:
+        if self.calendar_type == CalendarTypes.NEW_ZEALAND:
             return self.holiday_new_zealand(dt, day_in_year, weekday)
 
-        if self.cal_type == CalendarTypes.NORWAY:
+        if self.calendar_type == CalendarTypes.NORWAY:
             return self.holiday_norway(dt, day_in_year)
 
-        if self.cal_type == CalendarTypes.SWEDEN:
+        if self.calendar_type == CalendarTypes.SWEDEN:
             return self.holiday_sweden(dt, day_in_year, weekday)
 
-        if self.cal_type == CalendarTypes.SWITZERLAND:
+        if self.calendar_type == CalendarTypes.SWITZERLAND:
             return self.holiday_switzerland(dt, day_in_year)
 
-        if self.cal_type == CalendarTypes.SYDNEY:
+        if self.calendar_type == CalendarTypes.SYDNEY:
             return self.holiday_sydney(dt, day_in_year, weekday)
 
-        if self.cal_type == CalendarTypes.SINGAPORE:
+        if self.calendar_type == CalendarTypes.SINGAPORE:
             return self.holiday_singapore(dt, weekday)
 
-        if self.cal_type == CalendarTypes.TARGET:
+        if self.calendar_type == CalendarTypes.TARGET:
             return self.holiday_target(dt, day_in_year)
 
-        if self.cal_type == CalendarTypes.TOKYO:
+        if self.calendar_type == CalendarTypes.TOKYO:
             return self.holiday_tokyo(dt, weekday)
 
-        if self.cal_type == CalendarTypes.TORONTO:
+        if self.calendar_type == CalendarTypes.TORONTO:
             return self.holiday_toronto(dt, weekday)
 
-        if self.cal_type == CalendarTypes.UNITED_KINGDOM:
+        if self.calendar_type == CalendarTypes.UNITED_KINGDOM:
             return self.holiday_united_kingdom(dt, day_in_year, weekday)
 
-        if self.cal_type == CalendarTypes.UNITED_STATES:
+        if self.calendar_type == CalendarTypes.UNITED_STATES:
             return self.holiday_united_states(dt, weekday)
 
-        if self.cal_type == CalendarTypes.US_FEDERAL_RESERVE:
+        if self.calendar_type == CalendarTypes.US_FEDERAL_RESERVE:
             return self.holiday_us_federal_reserve(dt, weekday)
 
-        if self.cal_type == CalendarTypes.US_GOVERNMENT_SECURITIES:
+        if self.calendar_type == CalendarTypes.US_GOVERNMENT_SECURITIES:
             return self.holiday_us_government_securities(dt, weekday)
 
-        if self.cal_type == CalendarTypes.ZURICH:
+        if self.calendar_type == CalendarTypes.ZURICH:
             return self.holiday_zurich(dt, weekday)
 
-        print(self.cal_type)
-        raise FinError("Unknown calendar:" + str(self.cal_type))
+        print(self.calendar_type)
+        raise FinError("Unknown calendar:" + str(self.calendar_type))
 
     ####################################################################################
 
@@ -3143,10 +3143,10 @@ class Calendar:
     ###########################################################################
 
     def __str__(self):
-        if isinstance(self.cal_type, tuple):
-            s = "JOINT(" + ",".join(ct.name for ct in self.cal_type) + ")"
+        if isinstance(self.calendar_type, tuple):
+            s = "JOINT(" + ",".join(ct.name for ct in self.calendar_type) + ")"
             return s
-        s = self.cal_type.name
+        s = self.calendar_type.name
         return s
 
     ###########################################################################

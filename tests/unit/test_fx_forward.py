@@ -35,7 +35,7 @@ def test_fin_fx_forward():
     settle_dt = value_dt.add_weekdays(spot_days)
     maturity_dt = settle_dt.add_months(12)
     notional = 100.0
-    cal_type = CalendarTypes.TARGET
+    calendar_type = CalendarTypes.TARGET
 
     depos = []
     fras = []
@@ -47,7 +47,7 @@ def test_fin_fx_forward():
         deposit_rate,
         DayCountTypes.ACT_360,
         notional,
-        cal_type,
+        calendar_type,
     )
     depos.append(depo)
     foreign_curve = IborSingleCurve(value_dt, depos, fras, swaps)
@@ -62,7 +62,7 @@ def test_fin_fx_forward():
         deposit_rate,
         DayCountTypes.ACT_360,
         notional,
-        cal_type,
+        calendar_type,
     )
     depos.append(depo)
     domestic_curve = IborSingleCurve(value_dt, depos, fras, swaps)

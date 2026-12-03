@@ -42,7 +42,7 @@ class PolyDiscountCurve(DiscountCurve):
         self._coefficients = np.asarray(coefficients, dtype=float)
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         self.curve_dc_type = curve_dc_type
         self._interp_type = None

@@ -29,9 +29,9 @@ class Schedule:
         # This is UNADJUSTED (set flag to adjust it)
         termination_dt: Date,
         freq_type: FrequencyTypes = FrequencyTypes.ANNUAL,
-        cal_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
         adjust_termination_dt: bool = True,  # Default is to adjust
         end_of_month: bool = False,  # All flow dates are EOM if True
         first_dt: Date | None = None,  # First coupon date
@@ -109,9 +109,9 @@ class Schedule:
                 )
 
         self.freq_type = freq_type
-        self.cal_type = cal_type
-        self.bd_type = bd_type
-        self.dg_type = dg_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
 
         self.adjust_termination_dt = adjust_termination_dt
 
@@ -141,7 +141,7 @@ class Schedule:
         rules and also adjust these dates for holidays according to the
         specified business day convention and the specified calendar."""
 
-        calendar = Calendar(self.cal_type)
+        calendar = Calendar(self.calendar_type)
         frequency = annual_frequency(self.freq_type)
 
         if frequency == 0 or frequency == 99 or frequency == -1:
@@ -157,7 +157,7 @@ class Schedule:
         unadjusted_schedule_dts = []
         self.adjusted_dts = []
 
-        if self.dg_type == DateGenRuleTypes.BACKWARD:
+        if self.date_gen_rule_type == DateGenRuleTypes.BACKWARD:
 
             next_dt = self.termination_dt
             flow_num = 0
@@ -186,14 +186,14 @@ class Schedule:
             # termination date to fall on business days according to their cal
             for i in range(1, flow_num - 1):
                 dt = calendar.adjust(
-                    unadjusted_schedule_dts[flow_num - i - 1], self.bd_type
+                    unadjusted_schedule_dts[flow_num - i - 1], self.bus_day_adjust_type
                 )
 
                 self.adjusted_dts.append(dt)
 
             self.adjusted_dts.append(self.termination_dt)
 
-        elif self.dg_type == DateGenRuleTypes.FORWARD:
+        elif self.date_gen_rule_type == DateGenRuleTypes.FORWARD:
 
             # This needs checking
             next_dt = self.effective_dt
@@ -212,7 +212,7 @@ class Schedule:
             # The effective date is not adjusted as it is given
             self.adjusted_dts.append(self.effective_dt)
             for dt in unadjusted_schedule_dts[1:]:
-                dt = calendar.adjust(dt, self.bd_type)
+                dt = calendar.adjust(dt, self.bus_day_adjust_type)
 
                 self.adjusted_dts.append(dt)
 
@@ -226,7 +226,7 @@ class Schedule:
         # We change it if the adjust_termination_dt flag is True.
         if self.adjust_termination_dt is True:
 
-            self.termination_dt = calendar.adjust(self.termination_dt, self.bd_type)
+            self.termination_dt = calendar.adjust(self.termination_dt, self.bus_day_adjust_type)
 
             self.adjusted_dts[-1] = self.termination_dt
 
@@ -261,9 +261,9 @@ class Schedule:
         s += label_to_string("EFFECTIVE DATE", self.effective_dt)
         s += label_to_string("END DATE", self.termination_dt)
         s += label_to_string("FREQUENCY", self.freq_type)
-        s += label_to_string("CALENDAR", self.cal_type)
-        s += label_to_string("BUS DAY ADJUST", self.bd_type)
-        s += label_to_string("DATE GEN RULE", self.dg_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
+        s += label_to_string("BUS DAY ADJUST", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self.date_gen_rule_type)
         s += label_to_string("ADJUST TERM DATE", self.adjust_termination_dt)
         s += label_to_string("END OF MONTH", self.end_of_month, "")
 

@@ -50,9 +50,9 @@ class CDS:
         long_protect: bool = True,
         freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         accrual_dc_type: DayCountTypes = DayCountTypes.ACT_360,
-        cal_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
         accrue_from_step_in_dt: bool = False
     ) -> None:
         """Create a CDS from the step-in date, maturity date and cpn"""
@@ -79,10 +79,10 @@ class CDS:
         self.notional = notional
         self.long_protect = long_protect
         self.accrual_dc_type = accrual_dc_type
-        self.dg_type = dg_type
-        self.cal_type = cal_type
+        self.date_gen_rule_type = date_gen_rule_type
+        self.calendar_type = calendar_type
         self.freq_type = freq_type
-        self.bd_type = bd_type
+        self.bus_day_adjust_type = bus_day_adjust_type
         self.accrue_from_step_in_dt = accrue_from_step_in_dt
 
         self._rpv01_cache_dt = None
@@ -100,7 +100,7 @@ class CDS:
         self._rpv01_cache = None
 
         frequency = annual_frequency(self.freq_type)
-        calendar = Calendar(self.cal_type)
+        calendar = Calendar(self.calendar_type)
         start_dt = self.step_in_dt
 
         self.payment_dts = []
@@ -111,7 +111,7 @@ class CDS:
         # We generate unadjusted dates - not adjusted for weekends or holidays
         unadjusted_schedule_dts = []
 
-        if self.dg_type == DateGenRuleTypes.BACKWARD:
+        if self.date_gen_rule_type == DateGenRuleTypes.BACKWARD:
 
             # We start at end date and step backwards
             next_dt = self.maturity_dt
@@ -128,7 +128,7 @@ class CDS:
             adjusted_dts = []
 
             for date in reversed(unadjusted_schedule_dts):
-                adjusted = calendar.adjust(date, self.bd_type)
+                adjusted = calendar.adjust(date, self.bus_day_adjust_type)
                 adjusted_dts.append(adjusted)
 
         # https://www.cdsmodel.com/assets/cds-model/docs/Standard%20CDS%20Examples.pdf
@@ -136,7 +136,7 @@ class CDS:
         # Acc Start = [22-DEC-2008, 20-MAR-2009, 22-JUN-2009, 21-SEP-2009, 21-DEC-2009]
         # Acc End   = [19-MAR-2009, 21-JUN-2009, 20-SEP-2009, 20-DEC-2009, 20-MAR-2010]
 
-        elif self.dg_type == DateGenRuleTypes.FORWARD:
+        elif self.date_gen_rule_type == DateGenRuleTypes.FORWARD:
 
             # We start at start date and step forwards
 
@@ -153,7 +153,7 @@ class CDS:
 
             adjusted_dts = []
             for date in unadjusted_schedule_dts:
-                adjusted = calendar.adjust(date, self.bd_type)
+                adjusted = calendar.adjust(date, self.bus_day_adjust_type)
                 adjusted_dts.append(adjusted)
 
         # eg. Date(20, 2, 2009) to Date(20, 3, 2010) with DateGenRuleTypes.FORWARD
@@ -162,7 +162,7 @@ class CDS:
         # Accrual End   = [19-MAY-2009, 19-AUG-2009, 19-NOV-2009, 20-MAR-2010]
 
         else:
-            raise FinError("Unknown DATE_GEN_RULEType:" + str(self.dg_type))
+            raise FinError("Unknown DATE_GEN_RULEType:" + str(self.date_gen_rule_type))
 
         # We only include dates which fall after the CDS start date
         self.payment_dts = adjusted_dts[1:]
@@ -1162,7 +1162,7 @@ class CDS:
 
         if settle_dt is None:
 
-            calendar = Calendar(self.cal_type)
+            calendar = Calendar(self.calendar_type)
             settle_dt = calendar.add_business_days(value_dt, 3)
 
         if settle_dt < value_dt:
@@ -1253,9 +1253,9 @@ class CDS:
         s += label_to_string("RUNNING SPREAD", self.running_cpn * 10000, "bp\n")
         s += label_to_string("DAY COUNT", self.accrual_dc_type)
         s += label_to_string("FREQUENCY", self.freq_type)
-        s += label_to_string("CALENDAR", self.cal_type)
-        s += label_to_string("BUS DAY RULE", self.bd_type)
-        s += label_to_string("DATE GEN RULE", self.dg_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
+        s += label_to_string("BUS DAY RULE", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self.date_gen_rule_type)
 
         header = "PAYMENT_DT, YEAR_FRAC, ACCRUAL_START, ACCRUAL_END, PAYMENT"
         value_table = [

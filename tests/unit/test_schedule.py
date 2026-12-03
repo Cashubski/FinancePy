@@ -33,13 +33,13 @@ def test_backward_frequencies():
     # BACKWARD SCHEDULES TESTING DIFFERENT FREQUENCIES
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     freq_type = FrequencyTypes.SEMI_ANNUAL
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 5
@@ -47,7 +47,7 @@ def test_backward_frequencies():
 
     freq_type = FrequencyTypes.QUARTERLY
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 9
@@ -55,7 +55,7 @@ def test_backward_frequencies():
 
     freq_type = FrequencyTypes.MONTHLY
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 25
@@ -68,30 +68,30 @@ def test_backward_frequencies():
 def test_forward_frequencies():
 
     # FORWARD SCHEDULES TESTING DIFFERENT FREQUENCIES
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
 
     d1 = Date(20, 6, 2018)
     d2 = Date(20, 6, 2020)
 
     freq_type = FrequencyTypes.ANNUAL
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 3
     check_frequency(schedule)
 
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    schedule = Schedule(d1, d2, freq_type, cal_type, bd_type, dg_type)
+    schedule = Schedule(d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type)
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 5
     check_frequency(schedule)
 
     freq_type = FrequencyTypes.MONTHLY
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 25
@@ -108,12 +108,12 @@ def test_backward_front_stub():
     d2 = Date(20, 6, 2020)
 
     freq_type = FrequencyTypes.QUARTERLY
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 9
@@ -124,12 +124,12 @@ def test_backward_front_stub():
     d2 = Date(20, 6, 2020)
 
     freq_type = FrequencyTypes.QUARTERLY
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 9
@@ -148,12 +148,12 @@ def test_forward_end_stub():
     d2 = Date(20, 6, 2020)
 
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 5
@@ -163,11 +163,11 @@ def test_forward_end_stub():
     d2 = Date(20, 6, 2020)
 
     freq_type = FrequencyTypes.QUARTERLY
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.FORWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.FORWARD
 
-    schedule = Schedule(d1, d2, freq_type, cal_type, bd_type, dg_type)
+    schedule = Schedule(d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type)
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 9
     check_frequency(schedule)
@@ -176,13 +176,13 @@ def test_forward_end_stub():
     d2 = Date(20, 6, 2020)
 
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     termination_date_adjust = True
 
     schedule = Schedule(
-        d1, d2, freq_type, cal_type, bd_type, dg_type, termination_date_adjust
+        d1, d2, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type, termination_date_adjust
     )
     adjusted_dts = schedule.adjusted_dts
     assert len(adjusted_dts) == 5

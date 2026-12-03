@@ -59,7 +59,7 @@ class PWFDiscountCurve(DiscountCurve):
         self.freq_type = freq_type
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         self.curve_dc_type = curve_dc_type
 

@@ -6,6 +6,8 @@ from enum import Enum
 
 ########################################################################################
 
+print("DEPRACATION WARNING: DO NOT IMPORT COMPOUNDING.PY")
+
 
 class CompoundingTypes(Enum):
     """Enumeration of compounding types."""

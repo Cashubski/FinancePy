@@ -52,8 +52,8 @@ class InflationSwap:
         accrual_dc_type: DayCountTypes,  # For interest period
         notional: float = 100.0,
         pay_fixed_rate: bool = True,  # True if the FRA rate is being paid
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.MODIFIED_FOLLOWING,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.MODIFIED_FOLLOWING,
     ) -> None:
         """Create a Forward Rate Agreeement object."""
 
@@ -62,15 +62,15 @@ class InflationSwap:
 
         check_argument_types(self.__init__, locals())
 
-        self.cal_type = cal_type
-        self.bd_type = bd_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
 
         if isinstance(maturity_dt_or_tenor, Date):
             maturity_dt = maturity_dt_or_tenor
         else:
             maturity_dt = start_dt.add_tenor(maturity_dt_or_tenor)
-            calendar = Calendar(self.cal_type)
-            maturity_dt = calendar.adjust(maturity_dt, self.bd_type)
+            calendar = Calendar(self.calendar_type)
+            maturity_dt = calendar.adjust(maturity_dt, self.bus_day_adjust_type)
 
         if start_dt > maturity_dt:
             raise FinError("Settlement date after maturity date")
@@ -146,8 +146,8 @@ class InflationSwap:
         s += label_to_string("NOTIONAL", self.notional)
         s += label_to_string("PAY FIXED RATE", self.pay_fixed_rate)
         s += label_to_string("DAY COUNT", self.accrual_dc_type)
-        s += label_to_string("BUS DAY RULE", self.bd_type)
-        s += label_to_string("CALENDAR", self.cal_type)
+        s += label_to_string("BUS DAY RULE", self.bus_day_adjust_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
         return s
 
     ###########################################################################

@@ -128,8 +128,10 @@ def build_ois_curve(quotes):
         swaps.append(OIS(spot_dt, tenor, SwapTypes.PAY, rate,
                          FrequencyTypes.ANNUAL, dc, payment_lag=0,
                          float_freq_type=FrequencyTypes.ANNUAL,
-                         float_dc_type=dc, cal_type=cal, bd_type=bd,
-                         dg_type=DateGenRuleTypes.BACKWARD))
+                         float_dc_type=dc,
+                         calendar_type=cal,
+                         bus_day_adjust_type=bd,
+                         date_gen_rule_type=DateGenRuleTypes.BACKWARD))
 
     # No market deposit in the grid. The first OIS has a single payment,
     # hence Z(spot,T)=1/(1+S*ACT360(spot,T)). Extend its implied flat
@@ -142,7 +144,7 @@ def build_ois_curve(quotes):
     bridge_rate = np.expm1(-first_log_df * spot_days / days) / (spot_days / 360.)
 
     deposit = IborDeposit(value_dt, spot_dt, float(bridge_rate), dc,
-                          cal_type=cal, bd_type=bd)
+                          calendar_type=cal, bus_day_adjust_type=bd)
 
     curve = OISCurve(value_dt, [deposit], [], swaps,
                      interp_type=InterpTypes.FLAT_FWD_RATES,
@@ -227,7 +229,7 @@ def price_grid(value_dt, discount, cases, model_name, report, money_tol,
                                         spread,
                                         N,
                                         True,
-                                        cal_type=CalendarTypes.WEEKEND)
+                                        calendar_type=CalendarTypes.WEEKEND)
 
                         if benchmark.get_settle_dt(value_dt) != settle_dt:
                             raise ValueError('Calibration settlement does not match grid')
@@ -255,7 +257,7 @@ def price_grid(value_dt, discount, cases, model_name, report, money_tol,
                 if trade_key not in trade_cache:
                     trade_cache[trade_key] = CDS(
                         step_dt, mat_dt, coupon, N, True,
-                        cal_type=CalendarTypes.WEEKEND,
+                        calendar_type=CalendarTypes.WEEKEND,
                     )
                 cds = trade_cache[trade_key]
 

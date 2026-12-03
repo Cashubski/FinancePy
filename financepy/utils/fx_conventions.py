@@ -249,10 +249,10 @@ def fx_spot_date(currency_pair: str, trade_dt: Date) -> Date:
     ccy1 = currency_pair[:3]
     ccy2 = currency_pair[3:]
 
-    cal_type_1 = get_currency_calendar_type(ccy1)
-    cal_type_2 = get_currency_calendar_type(ccy2)
+    calendar_type_1 = get_currency_calendar_type(ccy1)
+    calendar_type_2 = get_currency_calendar_type(ccy2)
 
-    calendar = Calendar([cal_type_1, cal_type_2])
+    calendar = Calendar([calendar_type_1, calendar_type_2])
 
     spot_lag = G_FX_CONVENTIONS[currency_pair].spot_lag
 

@@ -128,7 +128,7 @@ for _, bond_row in bond_dataframe.iterrows():
         freq_type,
         acc_dc_type,
         ex_div_days=ex_div_days,
-        cal_type=cal,
+        calendar_type=cal,
     )
 
     bonds.append(bond)

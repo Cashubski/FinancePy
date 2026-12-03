@@ -158,7 +158,7 @@
 #     def accrued_interest(self,
 #                          settle_dt: Date,
 #                          num_ex_dividend_days: int = 0,
-#                          cal_type: CalendarTypes = CalendarTypes.WEEKEND):
+#                          calendar_type: CalendarTypes = CalendarTypes.WEEKEND):
 
 #         return self.accrued_interest
 

@@ -11,7 +11,7 @@ from financepy.utils.day_count import DayCountTypes
 from financepy.utils.frequency import FrequencyTypes
 from financepy.utils.calendar import CalendarTypes
 from financepy.products.rates.ibor_fra import IborFRA
-from financepy.products.rates.ibor_future import IborFuture
+from financepy.products.rates.ois_future import OISFuture
 from financepy.products.rates.ois import OIS
 
 from financepy.products.rates.ibor_deposit import IborDeposit
@@ -44,7 +44,7 @@ def test_oisfr_as_only():
 
     pay_fixed = True
 
-    cal_type = CalendarTypes.TARGET
+    calendar_type = CalendarTypes.TARGET
     fras = []
 
     # 1 x 4 FRA
@@ -58,7 +58,7 @@ def test_oisfr_as_only():
         depo_dcc_type,
         notional,
         pay_fixed,
-        cal_type,
+        calendar_type,
     )
     fras.append(fra)
 
@@ -73,7 +73,7 @@ def test_oisfr_as_only():
         depo_dcc_type,
         notional,
         pay_fixed,
-        cal_type,
+        calendar_type,
     )
     fras.append(fra)
 
@@ -104,14 +104,14 @@ def test_ois_deposits_fr_as_swaps():
 
     depo_dcc_type = DayCountTypes.ACT_360
     notional = 100.0
-    cal_type = CalendarTypes.TARGET
+    calendar_type = CalendarTypes.TARGET
     depos = []
 
     # 1 month
     deposit_rate = 0.04
     maturity_dt = settle_dt.add_months(1)
     depo = IborDeposit(
-        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, cal_type
+        settle_dt, maturity_dt, deposit_rate, depo_dcc_type, notional, calendar_type
     )
     depos.append(depo)
 
@@ -398,7 +398,7 @@ def test_ois_deposits_futures_swaps():
     notional = 1000000
     float_spread = 0.0
     float_dcc_type = DayCountTypes.ACT_360
-    cal_type = CalendarTypes.UNITED_STATES
+    calendar_type = CalendarTypes.UNITED_STATES
     bus_day_adjust_rule = BusDayAdjustTypes.PRECEDING
 
     swap_rate = 0.02776305
@@ -416,7 +416,7 @@ def test_ois_deposits_futures_swaps():
         float_spread,
         float_freq_type,
         float_dcc_type,
-        cal_type,
+        calendar_type,
         bus_day_adjust_rule,
     )
 
@@ -561,27 +561,34 @@ def test_bloomberg_pricing_example():
     depo = IborDeposit(settle_dt, "1D", 1.712 / 100.0, accrual)
     depos = [depo]
 
-    futs = []
-    fut = IborFuture(value_dt, 1)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 2)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 3)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 4)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 5)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 6)
-    futs.append(fut)
+    futures_prices = [
+        97.6676,
+        97.5200,
+        97.3550,
+        97.2450,
+        97.1450,
+        97.0750,
+    ]
 
-    fras = [None] * 6
-    fras[0] = futs[0].to_fra(97.6675, -0.00005)
-    fras[1] = futs[1].to_fra(97.5200, -0.00060)
-    fras[2] = futs[2].to_fra(97.3550, -0.00146)
-    fras[3] = futs[3].to_fra(97.2450, -0.00263)
-    fras[4] = futs[4].to_fra(97.1450, -0.00411)
-    fras[5] = futs[5].to_fra(97.0750, -0.00589)
+    futs = []
+    vol = 0.01
+    start_dt = value_dt.next_imm_date()
+
+    for price in futures_prices:
+
+        end_dt = start_dt.next_imm_date()
+
+        fut = OISFuture(
+            start_dt,
+            end_dt,
+            futures_price=price,
+        )
+
+        fut.convexity = fut.ho_lee_convexity(value_dt, vol)
+
+        futs.append(fut)
+
+        start_dt = end_dt
 
     accrual = DayCountTypes.THIRTY_E_360
     freq = FrequencyTypes.SEMI_ANNUAL
@@ -659,7 +666,7 @@ def test_bloomberg_pricing_example():
     )
     swaps.append(swap)
 
-    ois_curve = OISCurve(value_dt, depos, fras, swaps)
+    ois_curve = OISCurve(value_dt, depos, futs, swaps)
 
     #    swaps[0]._fixed_leg.print_valuation()
     #    swaps[0]._float_leg.print_valuation()

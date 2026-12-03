@@ -2,9 +2,9 @@
 
 from financepy.utils.global_types import SwapTypes
 from financepy.products.rates.ibor_deposit import IborDeposit
-from financepy.products.rates.ois_curve import OISCurve
 from financepy.products.rates.ois import OIS
-from financepy.products.rates.ibor_future import IborFuture
+from financepy.products.rates.ois_future import OISFuture
+from financepy.market.curves.ois_curve import OISCurve
 from financepy.utils.frequency import FrequencyTypes
 from financepy.utils.day_count import DayCountTypes
 from financepy.utils.date import Date
@@ -27,27 +27,34 @@ def test_bloomberg_pricing_example():
     depo = IborDeposit(settle_dt, "1D", 1.712 / 100.0, accrual)
     depos = [depo]
 
-    futs = []
-    fut = IborFuture(value_dt, 1)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 2)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 3)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 4)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 5)
-    futs.append(fut)
-    fut = IborFuture(value_dt, 6)
-    futs.append(fut)
+    futures_prices = [
+        97.6676,
+        97.5200,
+        97.3550,
+        97.2450,
+        97.1450,
+        97.0750,
+    ]
 
-    fras = [None] * 6
-    fras[0] = futs[0].to_fra(97.6675, -0.00005)
-    fras[1] = futs[1].to_fra(97.5200, -0.00060)
-    fras[2] = futs[2].to_fra(97.3550, -0.00146)
-    fras[3] = futs[3].to_fra(97.2450, -0.00263)
-    fras[4] = futs[4].to_fra(97.1450, -0.00411)
-    fras[5] = futs[5].to_fra(97.0750, -0.00589)
+    futs = []
+    vol = 0.01
+    start_dt = value_dt.next_imm_date()
+
+    for price in futures_prices:
+
+        end_dt = start_dt.next_imm_date()
+
+        fut = OISFuture(
+            start_dt,
+            end_dt,
+            futures_price=price,
+        )
+
+        fut.convexity = fut.ho_lee_convexity(value_dt, vol)
+
+        futs.append(fut)
+
+        start_dt = end_dt
 
     accrual = DayCountTypes.THIRTY_E_360
     freq = FrequencyTypes.SEMI_ANNUAL
@@ -92,13 +99,16 @@ def test_bloomberg_pricing_example():
     swap = OIS(settle_dt, "50Y", pay_rec, (2.91552 + 2.93748) / 200, freq, accrual)
     swaps.append(swap)
 
-    ois_curve = OISCurve(value_dt, depos, fras, swaps)
+    ois_curve = OISCurve(value_dt, depos, futs, swaps)
 
     # The valuation of 53714.55 is very close to the spreadsheet value 53713.96
     assert round(swaps[0].value(value_dt, ois_curve, None), 4) == 0.0
-    assert round(-swaps[0].fixed_leg.value(value_dt, ois_curve), 4) == 53708.2780
-    assert round(swaps[0].float_leg.value(value_dt, ois_curve, None), 4) == 53708.2780
+    assert round(-swaps[0].fixed_leg.value(value_dt, ois_curve), 4) == 53708.953
+    assert round(swaps[0].float_leg.value(value_dt, ois_curve, None), 4) == 53708.953
 
     assert round(swaps[0].value(settle_dt, ois_curve, None), 4) == 0.0
-    assert round(-swaps[0].fixed_leg.value(settle_dt, ois_curve), 4) == 53714.3020
-    assert round(swaps[0].float_leg.value(settle_dt, ois_curve, None), 4) == 53714.3020
+    assert round(-swaps[0].fixed_leg.value(settle_dt, ois_curve), 4) == 53714.9765
+    assert round(swaps[0].float_leg.value(settle_dt, ois_curve, None), 4) == 53714.9765
+
+
+test_bloomberg_pricing_example()

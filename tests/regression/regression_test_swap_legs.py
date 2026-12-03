@@ -31,9 +31,9 @@ def test_fin_fixed_ibor_swap_leg():
     dc_type = DayCountTypes.THIRTY_360_BOND
     notional = 10.0 * ONE_MILLION
     leg_pay_rec_type = SwapTypes.PAY
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     payment_lag = 0
     principal = 0.0
 
@@ -47,9 +47,9 @@ def test_fin_fixed_ibor_swap_leg():
         notional,
         principal,
         payment_lag,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
 
@@ -66,9 +66,9 @@ def test_fin_fixed_ois_swap_leg():
     dc_type = DayCountTypes.ACT_360
     notional = 10.0 * ONE_MILLION
     leg_pay_rec_type = SwapTypes.PAY
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     payment_lag = 1
     principal = 0.0
 
@@ -82,9 +82,9 @@ def test_fin_fixed_ois_swap_leg():
         notional,
         principal,
         payment_lag,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
 
@@ -101,9 +101,9 @@ def test_fin_float_ibor_leg():
     dc_type = DayCountTypes.THIRTY_360_BOND
     notional = 10.0 * ONE_MILLION
     leg_pay_rec_type = SwapTypes.PAY
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     payment_lag = 0
     principal = 0.0
 
@@ -117,9 +117,9 @@ def test_fin_float_ibor_leg():
         notional,
         principal,
         payment_lag,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     libor_curve = FlatDiscountCurve(effective_dt, 0.05)
@@ -144,9 +144,9 @@ def test_fin_float_ois_leg():
     dc_type = DayCountTypes.ACT_360
     notional = 10.0 * ONE_MILLION
     leg_pay_rec_type = SwapTypes.PAY
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     payment_lag = 1
     principal = 0.0
 
@@ -160,9 +160,9 @@ def test_fin_float_ois_leg():
         notional,
         principal,
         payment_lag,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     libor_curve = FlatDiscountCurve(effective_dt, 0.05)
@@ -187,7 +187,7 @@ def swap_fixed_leg_month_ends():
         leg_type=SwapTypes.PAY,
         freq_type=FrequencyTypes.SEMI_ANNUAL,
         dc_type=DayCountTypes.THIRTY_E_360,
-        cal_type=CalendarTypes.UNITED_STATES,
+        calendar_type=CalendarTypes.UNITED_STATES,
         coupon=0.0,
         end_of_month=False,
     )
@@ -198,7 +198,7 @@ def swap_fixed_leg_month_ends():
         leg_type=SwapTypes.PAY,
         freq_type=FrequencyTypes.SEMI_ANNUAL,
         dc_type=DayCountTypes.THIRTY_E_360,
-        cal_type=CalendarTypes.UNITED_STATES,
+        calendar_type=CalendarTypes.UNITED_STATES,
         coupon=0.0,
         end_of_month=False,
     )
@@ -225,7 +225,7 @@ def test_swap_float_leg():
         leg_type=SwapTypes.PAY,
         freq_type=FrequencyTypes.SEMI_ANNUAL,
         accrual_dc_type=DayCountTypes.THIRTY_E_360,
-        cal_type=CalendarTypes.UNITED_STATES,
+        calendar_type=CalendarTypes.UNITED_STATES,
         coupon=0,
     )
 
@@ -235,7 +235,7 @@ def test_swap_float_leg():
         leg_type=SwapTypes.PAY,
         freq_type=FrequencyTypes.SEMI_ANNUAL,
         accrual_dc_type=DayCountTypes.THIRTY_E_360,
-        cal_type=CalendarTypes.UNITED_STATES,
+        calendar_type=CalendarTypes.UNITED_STATES,
         spread=0,
     )
 

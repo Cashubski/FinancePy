@@ -53,10 +53,11 @@ class IborSwap:
         float_spread: float = 0.0,
         float_freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         float_dc_type: DayCountTypes = DayCountTypes.THIRTY_E_360,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
         end_of_month: bool = False,
+        name: str = ""
     ) -> None:
         """Create an interest rate swap contract giving the contract start
         date, its maturity, fixed cpn, fixed leg frequency, fixed leg day
@@ -74,8 +75,8 @@ class IborSwap:
         else:
             self.termination_dt = effective_dt.add_tenor(term_dt_or_tenor)
 
-        calendar = Calendar(cal_type)
-        self.maturity_dt = calendar.adjust(self.termination_dt, bd_type)
+        calendar = Calendar(calendar_type)
+        self.maturity_dt = calendar.adjust(self.termination_dt, bus_day_adjust_type)
 
         if effective_dt > self.maturity_dt:
             raise FinError("Start date after maturity date")
@@ -99,9 +100,9 @@ class IborSwap:
             notional,
             principal,
             payment_lag,
-            cal_type,
-            bd_type,
-            dg_type,
+            calendar_type,
+            bus_day_adjust_type,
+            date_gen_rule_type,
             end_of_month,
         )
 
@@ -115,11 +116,13 @@ class IborSwap:
             notional,
             principal,
             payment_lag,
-            cal_type,
-            bd_type,
-            dg_type,
+            calendar_type,
+            bus_day_adjust_type,
+            date_gen_rule_type,
             end_of_month,
         )
+
+        self.name = name
 
     ###########################################################################
 

@@ -47,8 +47,8 @@ class BondPerpetual(Product):
         accrual_dc_type: DayCountTypes = DayCountTypes.ACT_ACT_ICMA,
         first_coupon_dt: Date | None = None,
         ex_div_days: int = 0,
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
     ) -> None:
         """Create a BondPerpetual object by providing issue date, annualized
         coupon, payment frequency, accrual day count convention, and optional
@@ -81,8 +81,8 @@ class BondPerpetual(Product):
         self.cpn = float(coupon)
         self.accrual_dc_type = accrual_dc_type
         self.ex_div_days = ex_div_days
-        self.cal_type = cal_type
-        self.bd_type = bd_type
+        self.calendar_type = calendar_type
+        self.bus_day_adjust_type = bus_day_adjust_type
         self.par = 100.0
 
         self.ex_div_dt = None
@@ -139,7 +139,7 @@ class BondPerpetual(Product):
         self._calc_pcd_ncd(settle_dt)
 
         dc = DayCount(self.accrual_dc_type)
-        cal = Calendar(self.cal_type)
+        cal = Calendar(self.calendar_type)
 
         self.ex_div_dt = cal.add_business_days(self._ncd, -1 * self.ex_div_days)
         acc_factor, num, _ = dc.year_frac(
@@ -384,7 +384,7 @@ class BondPerpetual(Product):
             raise FinError("Horizon in years must be positive")
 
         self._calc_pcd_ncd(settle_dt)
-        cal = Calendar(self.cal_type)
+        cal = Calendar(self.calendar_type)
         self.ex_div_dt = cal.add_business_days(self._ncd, -self.ex_div_days)
 
         freq = int(self.freq)
@@ -461,8 +461,8 @@ class BondPerpetual(Product):
         s += label_to_string("COUPON", self.cpn)
         s += label_to_string("FREQUENCY", self.freq_type)
         s += label_to_string("ACCRUAL DAY COUNT", self.accrual_dc_type)
-        s += label_to_string("CALENDAR", self.cal_type)
-        s += label_to_string("BUS DAY RULE", self.bd_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
+        s += label_to_string("BUS DAY RULE", self.bus_day_adjust_type)
         s += label_to_string("EX DIVIDEND DAYS", self.ex_div_days)
         return s
 

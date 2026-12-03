@@ -45,7 +45,7 @@ def swap_fixed_leg_month_ends():
         leg_type=SwapTypes.PAY,
         freq_type=FrequencyTypes.SEMI_ANNUAL,
         dc_type=DayCountTypes.THIRTY_E_360,
-        cal_type=CalendarTypes.UNITED_STATES,
+        calendar_type=CalendarTypes.UNITED_STATES,
         coupon=0.0,
         end_of_month=False,
     )
@@ -56,7 +56,7 @@ def swap_fixed_leg_month_ends():
         leg_type=SwapTypes.PAY,
         freq_type=FrequencyTypes.SEMI_ANNUAL,
         dc_type=DayCountTypes.THIRTY_E_360,
-        cal_type=CalendarTypes.UNITED_STATES,
+        calendar_type=CalendarTypes.UNITED_STATES,
         coupon=0.0,
         end_of_month=False,
     )
@@ -104,7 +104,7 @@ fixedleg_2 = SwapFixedLeg(
     leg_type=SwapTypes.PAY,
     freq_type=FrequencyTypes.SEMI_ANNUAL,
     accrual_dc_type=DayCountTypes.THIRTY_E_360,
-    cal_type=CalendarTypes.UNITED_STATES,
+    calendar_type=CalendarTypes.UNITED_STATES,
     coupon=0,
 )
 
@@ -114,7 +114,7 @@ floatleg_2 = SwapFloatLeg(
     leg_type=SwapTypes.PAY,
     freq_type=FrequencyTypes.SEMI_ANNUAL,
     accrual_dc_type=DayCountTypes.THIRTY_E_360,
-    cal_type=CalendarTypes.UNITED_STATES,
+    calendar_type=CalendarTypes.UNITED_STATES,
     spread=0,
 )
 

@@ -54,7 +54,7 @@ class NSDiscountCurve(DiscountCurve):
         self.curve_dc_type = curve_dc_type
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         # Set up an annual grid of times and discount factors for insight
         years = np.linspace(0.0, 10.0, 11)

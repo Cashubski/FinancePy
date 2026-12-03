@@ -46,9 +46,9 @@ class CDSFixedRecovery(CDS):
         long_protect: bool = True,
         freq_type: FrequencyTypes = FrequencyTypes.QUARTERLY,
         accrual_dc_type: DayCountTypes = DayCountTypes.ACT_360,
-        cal_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
-        bd_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
-        dg_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
+        calendar_type: CalendarTypes | list | tuple = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.FOLLOWING,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD,
     ):
 
         if not 0.0 <= fixed_recovery <= 1.0:
@@ -62,9 +62,9 @@ class CDSFixedRecovery(CDS):
             long_protect,
             freq_type,
             accrual_dc_type,
-            cal_type,
-            bd_type,
-            dg_type,
+            calendar_type,
+            bus_day_adjust_type,
+            date_gen_rule_type,
         )
 
         self.fixed_recovery = fixed_recovery
@@ -341,9 +341,9 @@ class CDSFixedRecovery(CDS):
         s += label_to_string("RUNNING SPREAD", self.running_cpn * 10000, " bp\n")
         s += label_to_string("DAY COUNT", self.accrual_dc_type)
         s += label_to_string("FREQUENCY", self.freq_type)
-        s += label_to_string("CALENDAR", self.cal_type)
-        s += label_to_string("BUS DAY RULE", self.bd_type)
-        s += label_to_string("DATE GEN RULE", self.dg_type)
+        s += label_to_string("CALENDAR", self.calendar_type)
+        s += label_to_string("BUS DAY RULE", self.bus_day_adjust_type)
+        s += label_to_string("DATE GEN RULE", self.date_gen_rule_type)
 
         header = "PAYMENT_DT, YEAR_FRAC, ACCRUAL_START, ACCRUAL_END, PAYMENT"
         value_table = [

@@ -1,80 +1,39 @@
 ##############################################################################
-# Copyright (C) 2018, 2019, 2020 Dominic O'Kane
+# Copyright (C) 2018-2026 Dominic O'Kane
 ##############################################################################
-
-import copy
 
 import numpy as np
 from scipy import optimize
 
 from ...utils.error import FinError
 from ...utils.date import Date
-from ...utils.helpers import label_to_string
-from ...utils.helpers import check_argument_types, _func_name
-from ...utils.helpers import times_from_dates
-
+from ...utils.day_count import DayCount, DayCountTypes
+from ...utils.helpers import label_to_string, times_from_dates
+from ...utils.valuation_log import log_table, log_row, log_section, log_value
 from ...market.curves.interpolator import InterpTypes, Interpolator
 from ...market.curves.discount_curve import DiscountCurve
-
-from ...utils.day_count import DayCountTypes
-
 from ...products.rates.ibor_deposit import IborDeposit
 from ...products.rates.ibor_fra import IborFRA
 from ...products.rates.ibor_swap import IborSwap
 
-SWAP_TOL = 1e-10
-
-########################################################################################
-# TODO: CHANGE times to df_times
-########################################################################################
-
-
-def _f(df, *args):
-    """Root search objective function for swaps"""
-    discount_curve = args[0]
-    index_curve = args[1]
-    value_dt = args[2]
-    swap = args[3]
-
-    index_curve.set_last_df(df)
-
-    # For discount that need a fit function, we fit it now
-    index_curve.fit(index_curve._times, index_curve._dfs)
-    v_swap = swap.value(value_dt, discount_curve, index_curve, None)
-
-    notional = swap.fixed_leg.notional
-    v_swap /= notional
-    return v_swap
-
-
-########################################################################################
-
-
-def _g(df, *args):
-    """Root search objective function for swaps"""
-
-    discount_curve = args[0]
-    curve = args[1]
-    value_dt = args[2]
-    fra = args[3]
-    curve.set_last_df(df)
-
-    # For discount that need a fit function, we fit it now
-    curve.fit(curve._times, curve._dfs)
-    v_fra = fra.value(value_dt, discount_curve, curve)
-    v_fra /= fra.notional
-    return v_fra
-
-
-########################################################################################
+FAST = True
+RATE_TOL = 1e-10
 
 
 class IborDualCurve(DiscountCurve):
-    """Constructs an index curve as implied by the prices of Ibor
-    deposits, FRAs and IRS. Discounting is assumed to be at a discount rate
-    that is an input and usually derived from OIS rates."""
+    """IBOR projection curve calibrated with a fixed external discount curve.
 
-    ###########################################################################
+    Node values are pseudo-discount factors, not zero-coupon bond prices.
+    Deposits are simple-rate projection constraints (including synthetic
+    short-end anchors), not OIS-discounted unsecured deposit PVs.
+    Each instrument supplies one distinct projection node. Local interpolation
+    supports sequential calibration; non-local interpolation uses global fit.
+    Inputs must be unseasoned, constant-notional vanilla calibration swaps.
+    Supply explicit short-end anchors; no synthetic quotes are invented.
+    Rebuild after changing quotes, schedules or the external discount curve.
+    """
+
+    ##########################################################################
 
     def __init__(
         self,
@@ -86,507 +45,1061 @@ class IborDualCurve(DiscountCurve):
         interp_type: InterpTypes = InterpTypes.FLAT_FWD_RATES,
         curve_dc_type: DayCountTypes = DayCountTypes.ACT_365F,
         check_refit_flag: bool = False,
-    ) -> None:  # Set to True to test it works
-        """Create an instance of a Ibor curve given a valuation date and
-        a set of ibor deposits, ibor FRAs and ibor_swaps. Some of these may
-        be left None and the algorithm will just use what is provided. An
-        interpolation method has also to be provided. The default is to use a
-        linear interpolation for swap rates on cpn dates and to then assume
-        flat forwards between these cpn dates.
+        global_fit: bool = False,
+        do_build: bool = True,
+        **kwargs,
+    ) -> None:
 
-        The curve will assign a discount factor of 1.0 to the valuation date.
-        """
+        if not isinstance(anchor_dt, Date):
+            raise FinError("Invalid anchor date.")
 
-        check_argument_types(getattr(self, _func_name(), None), locals())
+        if not isinstance(discount_curve, DiscountCurve):
+            raise FinError("Invalid discount curve.")
 
-        self.anchor_dt = anchor_dt
+        if discount_curve.anchor_dt != anchor_dt:
+            raise FinError("Discount and projection curve anchor dates must match.")
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid curve day count.")
 
-        self.curve_dc_type = curve_dc_type
+        if not isinstance(interp_type, InterpTypes):
+            raise FinError("Invalid interpolation type.")
 
+        self.anchor_dt = anchor_dt
         self.discount_curve = discount_curve
-        self._validate_inputs(ibor_deposits, ibor_fras, ibor_swaps)
+        self.curve_dc_type = curve_dc_type
         self._interp_type = interp_type
-
+        self._optional_interp_params = dict(kwargs)
+        self.global_fit = global_fit
         self.check_refit_flag = check_refit_flag
-        self.build_curve()
+        self.used_deposits = list(ibor_deposits)
+        self.used_fras = list(ibor_fras)
+        self.used_swaps = list(ibor_swaps)
+        self.is_built = False
+        self._building = False
+        self._interpolator = Interpolator(interp_type, **kwargs)
+        self._times = np.array([0.0])
+        self._dfs = np.array([1.0])
+        self._df_dts = [anchor_dt]
+        self._validate_inputs()
 
-    ###########################################################################
+        if do_build:
+            self.build_curve()
 
-    def build_curve(self):
-        """Build curve based on interpolation."""
+    ##########################################################################
 
-        self._build_curve_using_1d_solver()
+    @property
+    def times(self):
+        """Return a copy of the curve node times."""
 
-    ###########################################################################
+        return self._times.copy()
 
-    def _validate_inputs(self, ibor_deposits, ibor_fras, ibor_swaps):
-        """Validate the inputs for each of the Ibor products."""
+    ##########################################################################
 
-        num_depos = len(ibor_deposits)
-        num_fras = len(ibor_fras)
-        num_swaps = len(ibor_swaps)
+    @property
+    def dfs(self):
+        """Return a copy of the curve projection factors."""
 
-        depo_start_dt = self.anchor_dt
-        swap_start_dt = self.anchor_dt
+        return self._dfs.copy()
 
-        if num_depos + num_fras + num_swaps == 0:
+    ##########################################################################
+
+    def _df(self, t):
+        """Calculate the projection factor at the specified curve time."""
+
+        if not self.is_built:
+            if not self._building:
+                raise FinError("Projection curve has not been built.")
+
+        return super().df_t(t)
+
+    ##########################################################################
+
+    def _time(self, dt):
+        """Convert a date into projection curve time."""
+
+        t = times_from_dates(
+            self.anchor_dt,
+            dt,
+            self.curve_dc_type,
+        )
+
+        return float(t)
+
+    ##########################################################################
+
+    @staticmethod
+    def _swap_node_date(swap):
+        """Determine the last date required from the projection curve."""
+
+        end_dts = swap.float_leg.end_accrued_dts
+
+        node_dt = max(end_dts)
+
+        return node_dt
+
+    ##########################################################################
+
+    def _validate_inputs(self):
+        """Validate calibration instruments and construct the curve grid."""
+
+        records = []
+        start_dts = []
+
+        # Validate deposits
+
+        for i, depo in enumerate(self.used_deposits):
+
+            if not isinstance(depo, IborDeposit):
+                raise FinError("Invalid deposit calibration instrument.")
+
+            start_dt = depo.start_dt
+            end_dt = depo.maturity_dt
+
+            if start_dt < self.anchor_dt:
+                raise FinError("Deposit starts before curve anchor date.")
+
+            if end_dt <= start_dt:
+                raise FinError("Invalid deposit maturity date.")
+
+            if not np.isfinite(depo.deposit_rate):
+                raise FinError("Invalid deposit rate.")
+
+            start_dts.append(start_dt)
+            records.append((end_dt, "DEPOSIT", i, depo))
+
+        # Validate FRAs
+
+        for i, fra in enumerate(self.used_fras):
+
+            if not isinstance(fra, IborFRA):
+                raise FinError("Invalid FRA calibration instrument.")
+
+            start_dt = fra.start_dt
+            end_dt = fra.maturity_dt
+
+            if start_dt < self.anchor_dt:
+                raise FinError("FRA starts before curve anchor date.")
+
+            if end_dt <= start_dt:
+                raise FinError("Invalid FRA maturity date.")
+
+            if not np.isfinite(fra.fra_rate):
+                raise FinError("Invalid FRA rate.")
+
+            start_dts.append(start_dt)
+            records.append((end_dt, "FRA", i, fra))
+
+        # Validate swaps
+
+        for i, swap in enumerate(self.used_swaps):
+
+            if not isinstance(swap, IborSwap):
+                raise FinError("Invalid swap calibration instrument.")
+
+            start_dt = swap.effective_dt
+            float_leg = swap.float_leg
+
+            if start_dt < self.anchor_dt:
+                raise FinError("Swap starts before curve anchor date.")
+
+            if len(float_leg.start_accrued_dts) == 0:
+                raise FinError("Swap has no floating accrual start dates.")
+
+            if len(float_leg.end_accrued_dts) == 0:
+                raise FinError("Swap has no floating accrual end dates.")
+
+            if min(float_leg.start_accrued_dts) < self.anchor_dt:
+                raise FinError("Seasoned swaps are not supported.")
+
+            end_dt = self._swap_node_date(swap)
+
+            if end_dt <= start_dt:
+                raise FinError("Invalid swap maturity date.")
+
+            if not np.isfinite(swap.fixed_leg.cpn):
+                raise FinError("Invalid swap fixed rate.")
+
+            start_dts.append(start_dt)
+            records.append((end_dt, "SWAP", i, swap))
+
+        # Check that calibration instruments have been supplied
+
+        if len(records) == 0:
             raise FinError("No calibration instruments.")
 
-        # Validation of the inputs.
-        if num_depos > 0:
+        # Check that the short end of the curve is anchored
 
-            depo_start_dt = ibor_deposits[0].start_dt
-
-            for depo in ibor_deposits:
-
-                if isinstance(depo, IborDeposit) is False:
-                    raise FinError("Deposit is not of type IborDeposit")
-
-                start_dt = depo.start_dt
-
-                if start_dt < self.anchor_dt:
-                    raise FinError("First deposit starts before value date.")
-
-                if start_dt < depo_start_dt:
-                    depo_start_dt = start_dt
-
-            for depo in ibor_deposits:
-                start_dt = depo.start_dt
-                end_dt = depo.maturity_dt
-                if start_dt >= end_dt:
-                    raise FinError("First deposit ends on or before it begins")
-
-        # Ensure order of depos
-        if num_depos > 1:
-
-            prev_dt = ibor_deposits[0].maturity_dt
-            for depo in ibor_deposits[1:]:
-                next_dt = depo.maturity_dt
-                if next_dt <= prev_dt:
-                    raise FinError("Deposits must be in increasing maturity")
-                prev_dt = next_dt
-
-        # REMOVED THIS AS WE WANT TO ANCHOR CURVE AT VALUATION DATE
-        # USE A SYNTHETIC DEPOSIT TO BRIDGE GAP FROM VALUE DATE TO
-        # SETTLEMENT DATE
-        # Ensure that valuation date is on or after first deposit start date
-        # if num_depos > 1:
-        #    if ibor_deposits[0].effective_dt > self.anchor_dt:
-        #        raise FinError("Valuation date must not be before first
-        # deposit settles.")
-
-        if num_fras > 0:
-            for fra in ibor_fras:
-                if isinstance(fra, IborFRA) is False:
-                    raise FinError("FRA is not of type IborFRA")
-
-                start_dt = fra.start_dt
-                if start_dt <= self.anchor_dt:
-                    raise FinError("FRAs starts before valuation date")
-
-        if num_fras > 1:
-            prev_dt = ibor_fras[0].maturity_dt
-            for fra in ibor_fras[1:]:
-                next_dt = fra.maturity_dt
-                if next_dt <= prev_dt:
-                    raise FinError("FRAs must be in increasing maturity")
-                prev_dt = next_dt
-
-        if num_swaps > 0:
-
-            swap_start_dt = ibor_swaps[0].effective_dt
-
-            for swap in ibor_swaps:
-
-                if isinstance(swap, IborSwap) is False:
-                    raise FinError("Swap is not of type IborSwap")
-
-                start_dt = swap.effective_dt
-                if start_dt < self.anchor_dt:
-                    raise FinError("Swaps starts before valuation date.")
-
-                if swap.effective_dt < swap_start_dt:
-                    swap_start_dt = swap.effective_dt
-
-        if num_swaps > 1:
-
-            # Swaps must all start on the same date for the bootstrap
-            start_dt = ibor_swaps[0].effective_dt
-            for swap in ibor_swaps[1:]:
-                next_start_dt = swap.effective_dt
-                if next_start_dt != start_dt:
-                    raise FinError("Swaps must all have same start date.")
-
-            # Swaps must be increasing in tenor/maturity
-            prev_dt = ibor_swaps[0].maturity_dt
-            for swap in ibor_swaps[1:]:
-                next_dt = swap.maturity_dt
-                if next_dt <= prev_dt:
-                    raise FinError("Swaps must be in increasing maturity")
-                prev_dt = next_dt
-
-            # Swaps must have same cash flows for bootstrap to work
-            longest_swap = ibor_swaps[-1]
-            longest_swap_cpn_dts = longest_swap.fixed_leg.payment_dts
-            for swap in ibor_swaps[0:-1]:
-                swap_cpn_dts = swap.fixed_leg.payment_dts
-                num_flows = len(swap_cpn_dts)
-                for i_flow in range(0, num_flows):
-                    if swap_cpn_dts[i_flow] != longest_swap_cpn_dts[i_flow]:
-                        raise FinError("Swap cpns are not on the same date grid.")
-
-        #######################################################################
-        # Now we have ensure they are in order check for overlaps and the like
-        #######################################################################
-
-        last_deposit_maturity_dt = Date(1, 1, 1900)
-        first_fra_maturity_dt = Date(1, 1, 1900)
-        last_fra_maturity_dt = Date(1, 1, 1900)
-
-        if num_depos > 0:
-            last_deposit_maturity_dt = ibor_deposits[-1].maturity_dt
-
-        if num_fras > 0:
-            first_fra_maturity_dt = ibor_fras[0].maturity_dt
-            last_fra_maturity_dt = ibor_fras[-1].maturity_dt
-
-        if num_depos > 0 and num_fras > 0:
-            if first_fra_maturity_dt <= last_deposit_maturity_dt:
-                #                print("FRA Maturity Date:", first_fra_maturity_dt)
-                #                print("Last Deposit Date:", last_deposit_maturity_dt)
-                raise FinError("First FRA must end after last Deposit")
-
-        if num_swaps > 0:
-            first_swap_maturity_dt = ibor_swaps[0].maturity_dt
-            if num_fras > 0:
-                if first_swap_maturity_dt <= last_fra_maturity_dt:
-                    raise FinError("First Swap must mature after last FRA")
-
-        # If both depos and swaps start after T, we need a rate to get them to
-        # the first deposit. So we create a synthetic deposit rate contract.
-
-        if swap_start_dt > self.anchor_dt:
-
-            if num_depos == 0:
-                raise FinError("Need a deposit rate to pin down short end.")
-
-            if depo_start_dt > self.anchor_dt:
-                first_depo = ibor_deposits[0]
-                if first_depo.start_dt > self.anchor_dt:
-                    #                    print("Inserting synthetic deposit")
-                    synthetic_deposit = copy.deepcopy(first_depo)
-                    synthetic_deposit.start_dt = self.anchor_dt
-                    synthetic_deposit.maturity_dt = first_depo.start_dt
-                    ibor_deposits.insert(0, synthetic_deposit)
-                    num_depos += 1
-
-        # Now determine which instruments are used
-        self.used_deposits = ibor_deposits
-        self.used_fras = ibor_fras
-        self.used_swaps = ibor_swaps
-
-        # Need the floating leg basis for the curve
-        # if len(self.used_swaps) > 0:
-        #     self.accrual_dc_type = ibor_swaps[0].float_leg.accrual_dc_type
-        # else:
-        #    self.accrual_dc_type = None
-
-    ###########################################################################
-
-    def _build_curve_using_1d_solver(self):
-        """Construct the discount curve using a bootstrap approach. This is
-        the non-linear slower method that allows the user to choose a number
-        of interpolation approaches between the swap rates and other rates. It
-        involves the use of a solver."""
-
-        self._interpolator = Interpolator(self._interp_type)
-
-        self._times = np.array([])
-        self._dfs = np.array([])
-
-        # time zero is now.
-        t_mat = 0.0
-        df_mat = 1.0
-        self._times = np.append(self._times, 0.0)
-        self._dfs = np.append(self._dfs, df_mat)
-        self.fit(self._times, self._dfs)
-
-        # A deposit is not margined and not indexed to Libor so should
-        # probably not be used to build an indexed Libor curve from
-        for depo in self.used_deposits:
-
-            df_settle = self.df(depo.start_dt)
-            df_mat = depo.maturity_df() * df_settle
-            t_mat = times_from_dates(self.anchor_dt, depo.maturity_dt, self.curve_dc_type)
-
-            self._times = np.append(self._times, t_mat)
-            self._dfs = np.append(self._dfs, df_mat)
-            self.fit(self._times, self._dfs)
-
-        oldt_mat = t_mat
-
-        for fra in self.used_fras:
-
-            t_set = times_from_dates(self.anchor_dt, fra.start_dt, self.curve_dc_type)
-
-            t_mat = times_from_dates(self.anchor_dt, fra.maturity_dt, self.curve_dc_type)
-
-            # if both dates are after the previous FRA/FUT then need to
-            # solve for 2 discount factors simultaneously using root search
-
-            if t_set < oldt_mat and t_mat > oldt_mat:
-                df_mat = fra.maturity_df(self)
-                self._times = np.append(self._times, t_mat)
-                self._dfs = np.append(self._dfs, df_mat)
-            else:
-                self._times = np.append(self._times, t_mat)
-                self._dfs = np.append(self._dfs, df_mat)
-                argtuple = (self.discount_curve, self, self.anchor_dt, fra)
-                df_mat = optimize.newton(
-                    _g,
-                    x0=df_mat,
-                    fprime=None,
-                    args=argtuple,
-                    tol=SWAP_TOL,
-                    maxiter=50,
-                    fprime2=None,
-                )
-
-        for swap in self.used_swaps:
-            # I use the last_payment_dt in case a date has been adjusted fwd
-            # over a holiday as the maturity date is usually not adjusted CHECK
-            maturity_dt = swap.fixed_leg.payment_dts[-1]
-
-            t_mat = times_from_dates(self.anchor_dt, maturity_dt, self.curve_dc_type)
-
-            self._times = np.append(self._times, t_mat)
-            self._dfs = np.append(self._dfs, df_mat)
-
-            argtuple = (self.discount_curve, self, self.anchor_dt, swap)
-
-            df_mat = optimize.newton(
-                _f,
-                x0=df_mat,
-                fprime=None,
-                args=argtuple,
-                tol=SWAP_TOL,
-                maxiter=50,
-                fprime2=None,
-                full_output=False,
+        if min(start_dts) != self.anchor_dt:
+            raise FinError(
+                "A calibration instrument must start on the anchor date."
             )
 
-        if self.check_refit_flag is True:
-            self.check_refit(1e-10, SWAP_TOL, 1e-5)
+        # Sort calibration instruments by curve node date
 
-    ###########################################################################
+        records.sort(key=self._record_node_date)
 
-    # def _build_curve_linear_swap_rate_interpolation(self):
-    #     """ Construct the discount curve using a bootstrap approach. This is
-    #     the linear swap rate method that is fast and exact as it does not
-    #     require the use of a solver. It is also market standard. """
+        # Construct the curve node dates
 
-    #     self._interpolator = Interpolator(self._interp_type)
+        node_dts = [self.anchor_dt]
 
-    #     self._times = np.array([])
-    #     self._dfs = np.array([])
+        for record in records:
+            node_dt = record[0]
+            node_dts.append(node_dt)
 
-    #     # time zero is now.
-    #     t_mat = 0.0
-    #     df_mat = 1.0
-    #     self._times = np.append(self._times, 0.0)
-    #     self._dfs = np.append(self._dfs, df_mat)
-    #     self._interpolator.fit(self._times, self._dfs)
+        # Convert curve node dates to curve times
 
-    #     for depo in self.used_deposits:
-    #         df_settle = self.df(depo.effective_dt)
-    #         df_mat = depo.maturity_df() * df_settle
-    #         t_mat = (depo.maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-    #         self._times = np.append(self._times, t_mat)
-    #         self._dfs = np.append(self._dfs, df_mat)
-    #         self._interpolator.fit(self._times, self._dfs)
+        node_times = self._date_times(node_dts)
 
-    #     oldt_mat = t_mat
+        # Check that curve times are valid
 
-    #     for fra in self.used_fras:
+        for t in node_times:
 
-    #         t_set = (fra.start_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-    #         t_mat = (fra.maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
+            if not np.isfinite(t):
+                raise FinError("Invalid curve node time.")
 
-    #         # if both dates are after the previous FRA/FUT then need to
-    #         # solve for 2 discount factors simultaneously using root search
+        # Check that curve times are strictly increasing
 
-    #         if t_set < oldt_mat and t_mat > oldt_mat:
-    #             df_mat = fra.maturity_df(self)
-    #             self._times = np.append(self._times, t_mat)
-    #             self._dfs = np.append(self._dfs, df_mat)
-    #             self._interpolator.fit(self._times, self._dfs)
-    #         else:
-    #             self._times = np.append(self._times, t_mat)
-    #             self._dfs = np.append(self._dfs, df_mat)
-    #             self._interpolator.fit(self._times, self._dfs)
+        for i in range(1, len(node_times)):
 
-    #             argtuple = (self.discount_curve, self, self.anchor_dt, fra)
-    #             df_mat = optimize.newton(_g, x0=df_mat, fprime=None,
-    #                                     args=argtuple, tol=swap_tol,
-    #                                     maxiter=50, fprime2=None)
+            if node_times[i] <= node_times[i - 1]:
+                raise FinError(
+                    "Calibration node times must be strictly increasing."
+                )
 
-    #     if len(self.used_swaps) == 0:
-    #         if self.check_refit_flag is True:
-    #             self.check_refit(1e-10, swap_tol, 1e-5)
-    #         return
+        self._records = records
+        self._node_dates = node_dts
+        self._node_times = node_times
 
-    #     #######################################################################
-    #     # ADD SWAPS TO CURVE
-    #     #######################################################################
+    ##########################################################################
 
-    #     # Find where the FRAs and Depos go up to as this bit of curve is done
-    #     found_start = False
-    #     last_dt = self.anchor_dt
-    #     if len(self.used_deposits) != 0:
-    #         last_dt = self.used_deposits[-1].maturity_dt
+    @staticmethod
+    def _record_node_date(record):
+        return record[0]
 
-    #     if len(self.used_fras) != 0:
-    #         last_dt = self.used_fras[-1].maturity_dt
+    ##########################################################################
 
-    #     # We use the longest swap assuming it has a superset of ALL of the
-    #     # swap flow dates used in the curve construction
-    #     longest_swap = self.used_swaps[-1]
-    #     cpn_dts = longest_swap.adjusted_fixed_dts
-    #     num_flows = len(cpn_dts)
+    def _date_times(self, dates):
+        times = np.zeros(len(dates))
+        for i in range(len(dates)):
+            times[i] = self._time(dates[i])
+        return times
 
-    #     # Find where first cpn without discount factor starts
-    #     start_index = 0
-    #     for i in range(0, num_flows):
-    #         if cpn_dts[i] > last_dt:
-    #             start_index = i
-    #             found_start = True
-    #             break
+    ##########################################################################
 
-    #     if found_start is False:
-    #         raise FinError("Found start is false. Swaps payments in FRAs")
+    def _discount_factors(self, dates):
+        """Calculate discount factors using the external discount curve."""
 
-    #     swap_rates = []
-    #     swap_times = []
+        num_dates = len(dates)
+        dfs = np.zeros(num_dates)
 
-    #     # I use the last cpn date for the swap rate interpolation as this
-    #     # may be different from the maturity date due to a holiday adjustment
-    #     # and the swap rates need to align with the cpn payment dates
-    #     for swap in self.used_swaps:
-    #         swap_rate = swap.fixed_cpn
-    #         maturity_dt = swap.adjusted_fixed_dts[-1]
-    #         tswap = (maturity_dt - self.anchor_dt) / G_DAYS_IN_YEAR
-    #         swap_times.append(tswap)
-    #         swap_rates.append(swap_rate)
+        # Use dates rather than curve times because the discount
+        # and projection curves may use different day-count conventions.
 
-    #     interpolatedSwapRates = [0.0]
-    #     interpolatedswap_times = [0.0]
+        for i in range(num_dates):
 
-    #     for dt in cpn_dts[1:]:
-    #         swap_years = (dt - self.anchor_dt) / G_DAYS_IN_YEAR
-    #         swap_rate = np.interp(swap_years, swap_times, swap_rates)
-    #         interpolatedSwapRates.append(swap_rate)
-    #         interpolatedswap_times.append(swap_years)
+            dt = dates[i]
+            dfs[i] = self.discount_curve.df(dt)
 
-    #     # Do I need this line ?
-    #     interpolatedSwapRates[0] = interpolatedSwapRates[1]
+        if not np.all(np.isfinite(dfs)):
+            raise FinError("Non-finite external discount factors.")
 
-    #     accrual_factors = longest_swap.fixedYearFracs
+        if np.any(dfs <= 0.0):
+            raise FinError("External discount factors must be positive.")
 
-    #     acc = 0.0
-    #     df = 1.0
-    #     pv01 = 0.0
-    #     df_settle = self.df(longest_swap.effective_dt)
+        return dfs
 
-    #     for i in range(1, start_index):
-    #         dt = cpn_dts[i]
-    #         df = self.df(dt)
-    #         acc = accrual_factors[i-1]
-    #         pv01 += acc * df
+    ##########################################################################
 
-    #     for i in range(start_index, num_flows):
+    def _prepare_calibration_cache(self):
+        """Cache quantities that do not change during curve calibration."""
 
-    #         dt = cpn_dts[i]
-    #         t_mat = (dt - self.anchor_dt) / G_DAYS_IN_YEAR
-    #         swap_rate = interpolatedSwapRates[i]
-    #         acc = accrual_factors[i-1]
-    #         pv01_end = (acc * swap_rate + 1.0)
-    #         df_mat = (df_settle - swap_rate * pv01) / pv01_end
-
-    #         self._times = np.append(self._times, t_mat)
-    #         self._dfs = np.append(self._dfs, df_mat)
-    #         self._interpolator.fit(self._times, self._dfs)
-
-    #         pv01 += acc * df_mat
-
-    #     if self.check_refit_flag is True:
-    #         self.check_refit(1e-10, swap_tol, 1e-5)
-
-    ###########################################################################
-
-    def check_refit(self, depo_tol, fra_tol, swap_tol):
-        """Ensure that the Ibor curve refits the calibration instruments."""
-        for depo in self.used_deposits:
-            v = depo.value(self.anchor_dt, self) / depo.notional
-            if abs(v - 1.0) > depo_tol:
-                print("Value", v)
-                raise FinError("Deposit not repriced.")
-
-        for fra in self.used_fras:
-            v = fra.value(self.anchor_dt, self.discount_curve, self) / fra.notional
-            if abs(v) > fra_tol:
-                #                print("Value", v)
-                raise FinError("FRA not repriced.")
+        self._swap_cache = []
+        self._fixed_annuities = []
 
         for swap in self.used_swaps:
-            # We value it as of the start date of the swap
-            v = swap.value(self.anchor_dt, self.discount_curve, self, None)
-            v = v / swap.fixed_leg.notional
-            if abs(v) > swap_tol:
-                print(
-                    "Swap with maturity " + str(swap.maturity_dt) + " Not Repriced. Has Value",
-                    v,
-                )
-                swap.print_fixed_leg_pv()
-                swap.print_float_leg_pv()
-                raise FinError("Swap not repriced.")
 
-    ###########################################################################
+            fixed_leg = swap.fixed_leg
+            float_leg = swap.float_leg
+
+            # Calculate the fixed-leg annuity
+
+            fixed_payment_dts = fixed_leg.payment_dts
+            fixed_year_fracs = np.asarray(fixed_leg.year_fracs)
+
+            if len(fixed_payment_dts) == 0:
+                raise FinError("Empty fixed-leg schedule.")
+
+            if len(fixed_payment_dts) != len(fixed_year_fracs):
+                raise FinError("Invalid fixed-leg schedule.")
+
+            fixed_dfs = self._discount_factors(fixed_payment_dts)
+
+            fixed_annuity = np.dot(fixed_year_fracs, fixed_dfs)
+
+            if not np.isfinite(fixed_annuity):
+                raise FinError("Invalid fixed-leg annuity.")
+
+            if fixed_annuity <= 0.0:
+                raise FinError("Fixed-leg annuity must be positive.")
+
+            self._fixed_annuities.append(fixed_annuity)
+
+            # Check whether fast floating-leg valuation can be used
+
+            if not self._can_use_fast_swap(fixed_leg, float_leg):
+                self._swap_cache.append(None)
+                continue
+
+            # Extract the floating-leg schedule
+
+            start_dts = float_leg.start_accrued_dts
+            end_dts = float_leg.end_accrued_dts
+            payment_dts = float_leg.payment_dts
+
+            year_fracs = np.asarray(float_leg.year_fracs)
+            spread = float_leg.spread
+
+            if len(year_fracs) != len(start_dts):
+                self._swap_cache.append(None)
+                continue
+
+            if not np.all(np.isfinite(year_fracs)):
+                self._swap_cache.append(None)
+                continue
+
+            if np.any(year_fracs <= 0.0):
+                self._swap_cache.append(None)
+                continue
+
+            # Calculate the floating-leg discount factors
+
+            float_dfs = self._discount_factors(payment_dts)
+
+            # Calculate the projection curve times
+
+            start_times = self._date_times(start_dts)
+            end_times = self._date_times(end_dts)
+
+            # Calculate the present value of the floating spread
+            # per unit of notional
+
+            float_annuity = np.dot(year_fracs, float_dfs)
+            spread_pv = spread * float_annuity
+
+            # Store the cached quantities for this swap
+
+            cache = (start_times, end_times, float_dfs, spread_pv)
+
+            self._swap_cache.append(cache)
+
+        self._fixed_annuities = np.asarray(self._fixed_annuities)
+
+    ##########################################################################
+
+    def _can_use_fast_swap(self, fixed, floating):
+        """Check whether a swap is eligible for the fast valuation."""
+        if not FAST:
+            return False
+
+        if getattr(floating, "spread", None) is None:
+            return False
+
+        starts = floating.start_accrued_dts
+        ends = floating.end_accrued_dts
+        payments = floating.payment_dts
+        num_flows = len(starts)
+
+        if num_flows == 0:
+            return False
+        if len(ends) != num_flows:
+            return False
+        if len(payments) != num_flows:
+            return False
+
+        for i in range(num_flows):
+            if starts[i] < self.anchor_dt:
+                return False
+            if ends[i] <= starts[i]:
+                return False
+            if payments[i] < ends[i]:
+                return False
+
+        if fixed.notional != floating.notional:
+            return False
+        if fixed.notional <= 0.0:
+            return False
+        if getattr(fixed, "principal", 0.0) != 0.0:
+            return False
+        if getattr(floating, "principal", 0.0) != 0.0:
+            return False
+
+        return True
+
+    ##########################################################################
+
+    def _swap_rate_full(self, swap):
+        return float(swap.swap_rate(self.anchor_dt, self.discount_curve, self))
+
+    ##########################################################################
+
+    def _swap_rate_fast(self, i):
+        """Calculate the par swap rate using cached quantities."""
+
+        cache = self._swap_cache[i]
+
+        if cache is None:
+
+            swap = self.used_swaps[i]
+            swap_rate = self._swap_rate_full(swap)
+
+        else:
+
+            start_times, end_times, float_dfs, spread_pv = cache
+
+            # Obtain the projection factors at the accrual dates
+
+            start_dfs = self.df_t(start_times)
+            end_dfs = self.df_t(end_times)
+
+            # Calculate the forward interest payments per unit notional
+
+            forward_returns = start_dfs / end_dfs - 1.0
+
+            # Calculate the present value of the floating leg
+
+            float_pv = np.dot(float_dfs, forward_returns)
+            float_pv += spread_pv
+
+            # Calculate the par swap rate
+
+            fixed_annuity = self._fixed_annuities[i]
+            swap_rate = float_pv / fixed_annuity
+
+        return swap_rate
+
+    ##########################################################################
+
+    def _test_fast_valuation(self):
+        """Test the fast swap valuation using a trial projection curve."""
+
+        if not FAST:
+            return
+
+        times = self._node_times
+        dates = self._node_dates
+
+        # Construct a trial curve with non-constant zero rates
+
+        zero_rates = 0.03 + 0.01 * times / (1.0 + times)
+
+        log_dfs = -zero_rates * times
+
+        # Install the trial projection curve
+
+        self._install_grid(dates, times, log_dfs)
+
+        # Compare fast and full swap valuations
+
+        self._verify_fast_path()
+
+    ##########################################################################
+
+    def _verify_fast_path(self):
+        """Check that fast swap valuation agrees with full valuation."""
+
+        for i in range(len(self.used_swaps)):
+
+            # Skip swaps that are not eligible for fast valuation
+
+            if self._swap_cache[i] is None:
+                continue
+
+            swap = self.used_swaps[i]
+
+            fast_rate = self._swap_rate_fast(i)
+            full_rate = self._swap_rate_full(swap)
+
+            # Check that the calculated rates are valid
+
+            if not np.isfinite(full_rate):
+                raise FinError("Invalid swap rate in full valuation.")
+
+            if not np.isfinite(fast_rate):
+                self._swap_cache[i] = None
+                continue
+
+            # Compare the fast and full valuation results
+
+            rate_error = abs(fast_rate - full_rate)
+
+            if rate_error > RATE_TOL:
+                self._swap_cache[i] = None
+
+    ##########################################################################
+
+    def _instrument_error(self, record, full_valuation=False):
+        """Calculate the calibration error in decimal rate units."""
+
+        node_dt, kind, index, instrument = record
+
+        if kind == "DEPOSIT":
+
+            model_rate = instrument.fair_rate(self)
+            market_rate = instrument.deposit_rate
+
+        elif kind == "FRA":
+
+            model_rate = instrument.fair_rate(self)
+            market_rate = instrument.fra_rate
+
+        elif kind == "SWAP":
+
+            if full_valuation:
+                model_rate = self._swap_rate_full(instrument)
+            else:
+                model_rate = self._swap_rate_fast(index)
+
+            market_rate = instrument.fixed_leg.cpn
+
+        else:
+
+            raise FinError("Unknown calibration instrument type.")
+
+        rate_error = model_rate - market_rate
+
+        return rate_error
+
+    ##########################################################################
+
+    def _calibration_residuals(self, full_valuation=False):
+        """Calculate one rate residual for each calibration instrument."""
+        errors = np.zeros(len(self._records))
+
+        for i in range(len(self._records)):
+            errors[i] = self._instrument_error(self._records[i],
+                                               full_valuation=full_valuation)
+
+        return errors
+
+    ##########################################################################
+
+    def _install_grid(self, dates, times, log_dfs):
+        """Install a new set of curve nodes and fit the interpolator."""
+
+        self._df_dts = list(dates)
+        self._times = np.array(times, dtype=float)
+
+        # Convert log projection factors to projection factors
+
+        log_dfs = np.asarray(log_dfs, dtype=float)
+
+        with np.errstate(over="ignore", under="ignore"):
+            dfs = np.exp(log_dfs)
+
+        # Check that all projection factors are finite and positive
+
+        if not np.all(np.isfinite(dfs)):
+            raise FinError("Non-finite trial projection factors.")
+
+        if np.any(dfs <= 0.0):
+            raise FinError("Trial projection factors must be positive.")
+
+        self._dfs = dfs
+
+        # Fit the interpolator to the new curve nodes
+
+        self.fit(self._times, self._dfs)
+
+    ##########################################################################
+
+    def build_curve(self, **kwargs):
+        """Build the projection curve and refresh the calibration cache."""
+
+        self.is_built = False
+        self._building = True
+
+        try:
+
+            # Validate the discount curve and calibration instruments
+
+            if self.discount_curve.anchor_dt != self.anchor_dt:
+                raise FinError("Discount curve anchor date changed.")
+
+            self._validate_inputs()
+
+            # Initialise the interpolator
+
+            self._optional_interp_params.update(kwargs)
+
+            self._interpolator = Interpolator(
+                self._interp_type,
+                **self._optional_interp_params
+            )
+
+            # Prepare and verify the fast valuation cache
+
+            self._prepare_calibration_cache()
+            self._test_fast_valuation()
+
+            # Select the calibration algorithm
+
+            use_global_fit = self.global_fit
+
+            if not Interpolator.suitable_for_bootstrap(self._interp_type):
+                use_global_fit = True
+
+            # Calibrate the projection curve
+
+            if use_global_fit:
+                self._build_curve_using_least_squares()
+            else:
+                self._build_curve_using_1d_solver()
+
+            # Check calibration using full instrument valuation
+
+            errors = self._calibration_residuals(full_valuation=True)
+            self._check_rate_errors(errors)
+
+            # Optionally check the instrument present values
+
+            if self.check_refit_flag:
+                self.check_refit()
+
+            self.is_built = True
+
+        finally:
+
+            self._building = False
+
+    ##########################################################################
+
+    def _bootstrap_objective(self, x, record, dates, times, logs):
+        """Install a trial final node and return its instrument error."""
+        trial_logs = logs.copy()
+        trial_logs.append(float(x))
+        self._install_grid(dates, times, trial_logs)
+        return float(self._instrument_error(record))
+
+    ##########################################################################
+
+    def _build_curve_using_1d_solver(self):
+        """Bootstrap the projection curve in order of increasing maturity."""
+
+        # The projection factor at the anchor date is unity
+
+        log_dfs = [0.0]
+
+        for j in range(len(self._records)):
+
+            record = self._records[j]
+
+            # Extend the curve by one node
+
+            times = self._node_times[:j + 2]
+            dates = self._node_dates[:j + 2]
+
+            maturity_dt = dates[-1]
+
+            # Estimate the new log projection factor using
+            # a forward rate of 4 percent
+
+            dt = times[-1] - times[-2]
+
+            first_guess = log_dfs[-1] - 0.04 * dt
+
+            # The secant method requires two initial guesses
+
+            bump = max(1e-5, 0.001 * dt)
+            second_guess = first_guess + bump
+
+            args = (record, dates, times, log_dfs)
+
+            # Solve for the new log projection factor
+
+            try:
+
+                result = optimize.root_scalar(
+                    self._bootstrap_objective,
+                    args=args,
+                    method="secant",
+                    x0=first_guess,
+                    x1=second_guess,
+                    xtol=1e-13,
+                    maxiter=100,
+                )
+
+            except (ValueError, RuntimeError, OverflowError) as exc:
+
+                raise FinError(
+                    f"Bootstrap failed at {maturity_dt}: {exc}"
+                ) from exc
+
+            # Check that the solver has converged
+
+            if not result.converged:
+                raise FinError(
+                    f"Bootstrap failed to converge at {maturity_dt}."
+                )
+
+            log_df = result.root
+
+            if not np.isfinite(log_df):
+                raise FinError(
+                    f"Invalid log projection factor at {maturity_dt}."
+                )
+
+            # Install the solution and calculate the calibration error
+
+            rate_error = self._bootstrap_objective(log_df, *args)
+
+            if not np.isfinite(rate_error):
+                raise FinError(
+                    f"Invalid calibration error at {maturity_dt}."
+                )
+
+            if abs(rate_error) > RATE_TOL:
+                raise FinError(
+                    f"Bootstrap error at {maturity_dt}: {rate_error:.12g}"
+                )
+
+            # Store the calibrated log projection factor
+
+            log_dfs.append(log_df)
+
+        # Install the completed projection curve
+
+        self._install_grid(
+            self._node_dates,
+            self._node_times,
+            log_dfs,
+        )
+
+    ##########################################################################
+
+    def _global_objective(self, x):
+        """Calculate the calibration errors for a trial projection curve."""
+
+        num_nodes = len(x) + 1
+
+        log_dfs = np.zeros(num_nodes)
+
+        # The projection factor at the anchor date is unity
+
+        log_dfs[0] = 0.0
+
+        # Set the remaining log projection factors
+
+        log_dfs[1:] = x
+
+        # Construct the trial projection curve
+
+        self._install_grid(
+            self._node_dates,
+            self._node_times,
+            log_dfs,
+        )
+
+        # Calculate the calibration errors
+
+        errors = self._calibration_residuals()
+
+        return errors
+
+    ##########################################################################
+
+    def _build_curve_using_least_squares(self):
+        """Calibrate all projection curve nodes simultaneously."""
+
+        # Assume an initial flat zero rate curve of 4 percent
+
+        initial_zero_rate = 0.04
+
+        times = self._node_times[1:]
+
+        initial_log_dfs = -initial_zero_rate * times
+
+        # Perform the global least-squares calibration
+
+        result = optimize.least_squares(
+            self._global_objective,
+            initial_log_dfs,
+            ftol=1e-13,
+            xtol=1e-13,
+            gtol=1e-13,
+            max_nfev=2000,
+            x_scale="jac",
+        )
+
+        # Check that the optimisation has converged
+
+        if not result.success:
+            raise FinError(
+                f"Global calibration failed: {result.message}"
+            )
+
+        # Extract the optimised log projection factors
+
+        log_dfs = result.x
+
+        # Install the calibrated curve and calculate the rate errors
+
+        rate_errors = self._global_objective(log_dfs)
+
+        # Check that all calibration instruments are repriced
+
+        self._check_rate_errors(rate_errors)
+
+    ##########################################################################
+
+    def _check_rate_errors(self, residuals, tol=RATE_TOL):
+        """Check that all calibration rate errors are within tolerance."""
+
+        if len(residuals) != len(self._records):
+            raise FinError("Incorrect number of calibration residuals.")
+
+        for i in range(len(self._records)):
+
+            record = self._records[i]
+
+            end_dt, kind, index, instrument = record
+
+            rate_error = residuals[i]
+
+            if not np.isfinite(rate_error):
+                raise FinError(f"{kind} {end_dt}: Non-finite rate error.")
+
+            if abs(rate_error) > tol:
+
+                name = getattr(instrument, "name", "")
+                error_bp = rate_error * 10000.0
+
+                raise FinError(
+                    f"{kind} {name} {end_dt} not repriced: "
+                    f"{error_bp:.12g} bp."
+                )
+
+    ##########################################################################
+
+    def calibration_errors(self):
+        """Return calibration errors in decimal interest-rate units."""
+
+        if not self.is_built:
+            if not self._building:
+                raise FinError("Projection curve has not been built.")
+
+        # Calculate calibration errors using full instrument valuation
+
+        errors = self._calibration_residuals(full_valuation=True)
+
+        return errors
+
+    ##########################################################################
+
+    def check_refit(
+        self,
+        depo_tol=RATE_TOL,
+        fra_tol=RATE_TOL,
+        swap_tol=RATE_TOL,
+    ):
+        """Check calibration rates and independently reprice FRAs and swaps.
+
+        All tolerances are expressed in decimal interest-rate units.
+        Deposits are treated as projection curve rate constraints.
+        """
+
+        errors = self.calibration_errors()
+
+        # Check the calibration rate errors
+
+        for j in range(len(self._records)):
+
+            record = self._records[j]
+            maturity_dt, kind, index, instrument = record
+
+            if kind == "DEPOSIT":
+                tolerance = depo_tol
+            elif kind == "FRA":
+                tolerance = fra_tol
+            elif kind == "SWAP":
+                tolerance = swap_tol
+            else:
+                raise FinError("Unknown calibration instrument type.")
+
+            rate_error = errors[j]
+
+            if not np.isfinite(rate_error):
+                raise FinError("Non-finite calibration rate error.")
+
+            if abs(rate_error) > tolerance:
+
+                error_bp = rate_error * 10000.0
+
+                raise FinError(
+                    f"{kind} {maturity_dt} rate error: {error_bp:.12g} bp."
+                )
+
+        # Independently reprice the FRAs
+
+        for fra in self.used_fras:
+
+            pv = fra.value(
+                self.anchor_dt,
+                self.discount_curve,
+                self,
+            )
+
+            day_count = DayCount(fra.accrual_dc_type)
+
+            accrual_factor = day_count.year_frac(
+                fra.start_dt,
+                fra.maturity_dt,
+            )[0]
+
+            df = self.discount_curve.df(fra.maturity_dt)
+
+            pv_scale = abs(fra.notional) * accrual_factor * df
+
+            if not np.isfinite(pv_scale) or pv_scale <= 0.0:
+                raise FinError("Invalid FRA PV scale.")
+
+            if not np.isfinite(pv):
+                raise FinError("Non-finite FRA present value.")
+
+            rate_error = pv / pv_scale
+
+            if abs(rate_error) > fra_tol:
+                raise FinError(
+                    f"FRA {fra.maturity_dt} full PV check failed: PV={pv}."
+                )
+
+        # Independently reprice the swaps
+
+        for i in range(len(self.used_swaps)):
+
+            swap = self.used_swaps[i]
+
+            pv = swap.value(
+                self.anchor_dt,
+                self.discount_curve,
+                self,
+                None,
+            )
+
+            notional = abs(swap.fixed_leg.notional)
+            fixed_annuity = self._fixed_annuities[i]
+
+            pv_scale = notional * fixed_annuity
+
+            if not np.isfinite(pv_scale) or pv_scale <= 0.0:
+                raise FinError("Invalid swap PV scale.")
+
+            if not np.isfinite(pv):
+                raise FinError("Non-finite swap present value.")
+
+            rate_error = pv / pv_scale
+
+            if abs(rate_error) > swap_tol:
+                raise FinError(
+                    f"Swap {swap.maturity_dt} full PV check failed: PV={pv}."
+                )
+
+    ##########################################################################
+
+    def log_curve(self, level=3):
+        """Log the calibration instruments and projection curve nodes."""
+
+        log_section("IBOR Projection Curve")
+
+        log_value(
+            "Anchor Date", self.anchor_dt,
+            "Curve Day Count", self.curve_dc_type,
+            level=1,
+        )
+
+        # Log the calibration instruments
+
+        log_table(
+            "Type",
+            "Start Date",
+            "End Date",
+            "Rate (%)",
+            level=2,
+        )
+
+        for record in self._records:
+
+            end_dt, kind, index, instrument = record
+
+            if kind == "DEPOSIT":
+
+                start_dt = instrument.start_dt
+                rate = instrument.deposit_rate
+
+            elif kind == "FRA":
+
+                start_dt = instrument.start_dt
+                rate = instrument.fra_rate
+
+            elif kind == "SWAP":
+
+                start_dt = instrument.effective_dt
+                rate = instrument.fixed_leg.cpn
+
+            else:
+
+                raise FinError("Unknown calibration instrument type.")
+
+            log_row(kind, start_dt, end_dt, rate * 100.0)
+
+        # Log the calibrated projection curve
+
+        log_table(
+            "Date",
+            "Time (Years)",
+            "Projection Factor",
+            level=level,
+        )
+
+        for i in range(len(self._df_dts)):
+
+            node_dt = self._df_dts[i]
+            node_time = self._times[i]
+            projection_factor = self._dfs[i]
+
+            log_row(node_dt, node_time, projection_factor)
+
+    ##########################################################################
 
     def __repr__(self):
-        """Print out the details of the Ibor curve."""
+        """Return a description of the IBOR projection curve."""
 
-        s = label_to_string("OBJECT TYPE", type(self).__name__)
-        s += label_to_string("VALUATION DATE", self.anchor_dt)
+        text = label_to_string("OBJECT TYPE", type(self).__name__)
+        text += label_to_string("ANCHOR DATE", self.anchor_dt)
+        text += label_to_string("CURVE DAY COUNT", self.curve_dc_type)
+        text += label_to_string("INTERP TYPE", self._interp_type)
+        text += label_to_string("IS BUILT", self.is_built)
 
-        for depo in self.used_deposits:
-            s += label_to_string("DEPOSIT", "")
-            s += depo.__repr__()
+        if self.is_built:
 
-        for fra in self.used_fras:
-            s += label_to_string("FRA", "")
-            s += fra.__repr__()
+            text += "\n"
+            text += "NODE DATE       TIME          PROJECTION FACTOR\n"
 
-        for swap in self.used_swaps:
-            s += label_to_string("SWAP", "")
-            s += swap.__repr__()
+            for i in range(len(self._times)):
 
-        num_points = len(self._times)
+                node_dt = self._df_dts[i]
+                node_time = self._times[i]
+                projection_factor = self._dfs[i]
 
-        s += label_to_string("INTERP TYPE", self._interp_type)
-        s += label_to_string("GRID TIMES", "GRID DFS")
+                text += (
+                    f"{str(node_dt):15s} "
+                    f"{node_time:12.8f} "
+                    f"{projection_factor:16.12f}\n"
+                )
 
-        for i in range(num_points):
-            s += f"{self._times[i]:10.6f} {self._dfs[i]:12.10f}\n"
-        return s
+        return text
 
-    ###########################################################################
+    ##########################################################################
 
     def _print(self):
-        """Simple print function for backward compatibility."""
         print(self)
-
-
-########################################################################################

@@ -50,8 +50,11 @@ class BondConvertible:
         call_prices: np.ndarray,  # list of call prices
         put_dts: List[Date],  # list of put dates
         put_prices: np.ndarray,  # list of put prices
-        accrual_dc_type: DayCountTypes,  # day count type for accrued
-        cal_type: CalendarTypes = CalendarTypes.WEEKEND,
+        accrual_dc_type: DayCountTypes,  # day count basis type for accrued
+        calendar_type: CalendarTypes = CalendarTypes.WEEKEND,
+        bus_day_adjust_type: BusDayAdjustTypes = BusDayAdjustTypes.NONE,
+        date_gen_rule_type: DateGenRuleTypes = DateGenRuleTypes.BACKWARD
+
     ) -> None:
         """Create BondConvertible object by providing the bond Maturity
         date, coupon, frequency type, accrual convention type and then all
@@ -69,9 +72,12 @@ class BondConvertible:
         self.accrual_dc_type = accrual_dc_type
         self.freq = annual_frequency(freq_type)
         self.freq_type = freq_type
-        self.cal_type = cal_type
+        self.calendar_type = calendar_type
         self.call_dts = call_dts
         self.call_prices = call_prices
+
+        self.bus_day_adjust_type = bus_day_adjust_type
+        self.date_gen_rule_type = date_gen_rule_type
 
         if len(self.call_dts) != len(self.call_prices):
             raise FinError("Call dates and prices not same length.")
@@ -110,8 +116,6 @@ class BondConvertible:
         self._pcd = None
         self._ncd = None
 
-        self.cal_type = cal_type
-
         self.cpn_dts = []
         self.payment_dts = []
 
@@ -126,22 +130,19 @@ class BondConvertible:
 
         self.settle_dt = settle_dt
 
-        bd_type = BusDayAdjustTypes.NONE
-        dg_type = DateGenRuleTypes.BACKWARD
-
         self.cpn_dts = Schedule(
             settle_dt,
             self.maturity_dt,
             self.freq_type,
-            self.cal_type,
-            bd_type,
-            dg_type,
+            self.calendar_type,
+            self.bus_day_adjust_type,
+            self.date_gen_rule_type,
         ).generate()
 
         self._pcd = self.cpn_dts[0]
         self._ncd = self.cpn_dts[1]
 
-        calendar = Calendar(self.cal_type)
+        calendar = Calendar(self.calendar_type)
 
         self.payment_dts = []
 
@@ -149,7 +150,7 @@ class BondConvertible:
         self.payment_dts.append(self.cpn_dts[0])
 
         for cpn_dt in self.cpn_dts[1:]:
-            pmt_dt = calendar.adjust(cpn_dt, bd_type)
+            pmt_dt = calendar.adjust(cpn_dt, self.bus_day_adjust_type)
             self.payment_dts.append(pmt_dt)
 
         self.accrued_int = None

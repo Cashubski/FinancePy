@@ -22,12 +22,12 @@ def test_dt_adjust():
     end_dt = Date(28, 2, 2011)
 
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.NONE
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.NONE
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     test_cases.header("NO ADJUSTMENTS", "DATE")
-    schedule = Schedule(start_dt, end_dt, freq_type, cal_type, bd_type, dg_type)
+    schedule = Schedule(start_dt, end_dt, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type)
 
     for dt in schedule.adjusted_dts:
         test_cases.print("Date:", dt)
@@ -35,11 +35,11 @@ def test_dt_adjust():
     test_cases.banner("")
     test_cases.header("NO WEEKENDS AND FOLLOWING", "DATE")
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
-    schedule = Schedule(start_dt, end_dt, freq_type, cal_type, bd_type, dg_type)
+    schedule = Schedule(start_dt, end_dt, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type)
 
     for dt in schedule.adjusted_dts:
         test_cases.print("Date:", dt)
@@ -47,11 +47,11 @@ def test_dt_adjust():
     test_cases.banner("")
     test_cases.header("NO WEEKENDS AND MODIFIED FOLLOWING", "DATE")
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.WEEKEND
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.WEEKEND
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
-    schedule = Schedule(start_dt, end_dt, freq_type, cal_type, bd_type, dg_type)
+    schedule = Schedule(start_dt, end_dt, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type)
 
     for dt in schedule.adjusted_dts:
         test_cases.print("Date:", dt)
@@ -60,14 +60,14 @@ def test_dt_adjust():
     test_cases.header("NO WEEKENDS AND US HOLIDAYS AND MODIFIED FOLLOWING", "DATE")
 
     freq_type = FrequencyTypes.SEMI_ANNUAL
-    cal_type = CalendarTypes.UNITED_STATES
-    bd_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.UNITED_STATES
+    bus_day_adjust_type = BusDayAdjustTypes.MODIFIED_FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
 
     start_dt = Date(4, 7, 2008)
     end_dt = Date(4, 7, 2011)
 
-    schedule = Schedule(start_dt, end_dt, freq_type, cal_type, bd_type, dg_type)
+    schedule = Schedule(start_dt, end_dt, freq_type, calendar_type, bus_day_adjust_type, date_gen_rule_type)
 
     for dt in schedule.adjusted_dts:
         test_cases.print("Date:", dt)

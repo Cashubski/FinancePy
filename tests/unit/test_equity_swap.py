@@ -27,9 +27,9 @@ def test_equity_swap_at_inception():
     dc_type = DayCountTypes.THIRTY_360_BOND
     return_type = ReturnTypes.TOTAL_RETURN
     notional = ONE_MILLION
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     payment_lag = 0
     rate_spread = 0
 
@@ -57,9 +57,9 @@ def test_equity_swap_at_inception():
         dc_type,
         rate_spread,
         payment_lag,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     first_fixing = 0.02
@@ -89,9 +89,9 @@ def test_equity_swap_not_in_inception():
     dc_type = DayCountTypes.THIRTY_360_BOND
     return_type = ReturnTypes.TOTAL_RETURN
     notional = ONE_MILLION
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     payment_lag = 0
     rate_spread = 0
 
@@ -147,9 +147,9 @@ def test_equity_swap_not_in_inception():
         dc_type,
         rate_spread,
         payment_lag,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     value = equity_swap.value(
@@ -177,9 +177,9 @@ def test_equity_swap_with_dividends():
     dc_type = DayCountTypes.THIRTY_360_BOND
     return_type = ReturnTypes.TOTAL_RETURN
     notional = ONE_MILLION
-    cal_type = CalendarTypes.TARGET
-    bd_type = BusDayAdjustTypes.FOLLOWING
-    dg_type = DateGenRuleTypes.BACKWARD
+    calendar_type = CalendarTypes.TARGET
+    bus_day_adjust_type = BusDayAdjustTypes.FOLLOWING
+    date_gen_rule_type = DateGenRuleTypes.BACKWARD
     payment_lag = 0
 
     stock_price = 130.0
@@ -202,9 +202,9 @@ def test_equity_swap_with_dividends():
         stock_qty,
         payment_lag,
         return_type,
-        cal_type,
-        bd_type,
-        dg_type,
+        calendar_type,
+        bus_day_adjust_type,
+        date_gen_rule_type,
     )
 
     value_higher_disc = equity_swap_leg.value(

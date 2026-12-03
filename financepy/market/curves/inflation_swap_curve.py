@@ -483,7 +483,7 @@ class InflationSwapCurve(DiscountCurve):
         """Ensure that the Ibor curve refits the calibration instruments."""
         for depo in self.used_deposits:
             v = depo.value(self.anchor_dt, self) / depo.notional
-            if abs(v - 1.0) > depo_tol:
+            if abs(v) > depo_tol:
                 print("Value", v)
                 raise FinError("Deposit not repriced.")
 

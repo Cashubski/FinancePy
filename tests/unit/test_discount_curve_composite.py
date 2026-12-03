@@ -112,7 +112,7 @@ def _create_test_swap(value_dt):
         2.0 * G_PERCENT,
         fixed_freq_type,
         fixed_dcc_type,
-        cal_type=cal,
+        calendar_type=cal,
         notional=10000,
     )
 

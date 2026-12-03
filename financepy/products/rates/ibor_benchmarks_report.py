@@ -105,7 +105,7 @@ def _deposit_from_df_row(row: pd.Series, asof_date: Date, calendar_type: Calenda
         deposit_rate=row["contract_rate"],
         accrual_dc_type=DayCountTypes[row["day_count_type"]],
         notional=row["notional"],
-        cal_type=calendar_type,
+        calendar_type=calendar_type,
     )
 
 
@@ -118,7 +118,7 @@ def _fra_from_df_row(row: pd.Series, asof_date: Date, calendar_type: CalendarTyp
         accrual_dc_type=DayCountTypes[row["day_count_type"]],
         notional=row["notional"],
         pay_fixed_rate=SwapTypes[row["fixed_leg_type"]] == SwapTypes.PAY,
-        cal_type=calendar_type,
+        calendar_type=calendar_type,
     )
 
 
@@ -132,7 +132,7 @@ def _swap_from_df_row(row: pd.Series, asof_date: Date, calendar_type: CalendarTy
         fixed_freq_type=FrequencyTypes[row["fixed_freq_type"]],
         fixed_dc_type=DayCountTypes[row["day_count_type"]],
         notional=row["notional"],
-        cal_type=calendar_type,
+        calendar_type=calendar_type,
     )
 
 

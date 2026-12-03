@@ -9,7 +9,6 @@ from .interpolator import Interpolator, InterpTypes, interpolate
 from ...utils.date import Date
 from ...utils.error import FinError
 from ...utils.frequency import annual_frequency, FrequencyTypes
-from ...utils.compounding import CompoundingTypes
 from ...utils.day_count import DayCount, DayCountTypes
 from ...utils.math import test_monotonicity
 from ...utils.global_vars import G_SMALL
@@ -35,7 +34,7 @@ class DiscountCurve:
     def __init__(
         self,
         anchor_dt: Date,
-        df_dates: list = None,
+        df_dts: list = None,
         df_values: Union[list, np.ndarray] = None,
         interp_type: InterpTypes = InterpTypes.FLAT_FWD_RATES,
         curve_dc_type: DayCountTypes = DayCountTypes.ACT_365F,
@@ -51,21 +50,21 @@ class DiscountCurve:
         self.anchor_dt = anchor_dt
 
         if not isinstance(curve_dc_type, DayCountTypes):
-            raise FinError("Invalid time day count type.")
+            raise FinError("Invalid time day count basis type.")
 
         self.curve_dc_type = curve_dc_type
 
         # Validate curve
-        if df_dates is None:
-            df_dates = [anchor_dt]
+        if df_dts is None:
+            df_dts = [anchor_dt]
 
         if df_values is None:
             df_values = np.array([1.0], dtype=float)
         else:
             df_values = np.asarray(df_values, dtype=float)
 
-        if len(df_dates) != len(df_values):
-            raise FinError("df_dates and df_values must have the same length.")
+        if len(df_dts) != len(df_values):
+            raise FinError("df_dts and df_values must have the same length.")
 
         if np.any(~np.isfinite(df_values)) or np.any(df_values <= 0.0):
             raise FinError("Discount factors must be finite and positive")
@@ -74,22 +73,22 @@ class DiscountCurve:
         # access is controlled using getters and setters
         self._times = [0.0]
         self._dfs = [1.0]
-        self._df_dates = [anchor_dt]
+        self._df_dts = [anchor_dt]
 
-        num_points = len(df_dates)
+        num_points = len(df_dts)
         start_index = 0
 
-        if num_points > 0 and df_dates[0] == anchor_dt:
+        if num_points > 0 and df_dts[0] == anchor_dt:
             if np.abs(df_values[0] - 1.0) > 1e-6:
                 raise FinError("Value date discount factor should equal 1.0")
             self._dfs[0] = df_values[0]
             start_index = 1
 
         for i in range(start_index, num_points):
-            t = times_from_dates(anchor_dt, df_dates[i], curve_dc_type)
+            t = times_from_dates(anchor_dt, df_dts[i], curve_dc_type)
             self._times.append(t)
             self._dfs.append(df_values[i])
-            self._df_dates.append(df_dates[i])
+            self._df_dts.append(df_dts[i])
 
         self._times = np.array(self._times)
         self._dfs = np.array(self._dfs)
@@ -147,23 +146,17 @@ class DiscountCurve:
         start_dt: Union[list, Date],
         date_or_tenor: Union[Date, str, list],
         accrual_dc_type: DayCountTypes = DayCountTypes.ACT_360,
-        comp_type: CompoundingTypes = CompoundingTypes.MMKT,
-        freq_type: FrequencyTypes = None,
+        freq_type: FrequencyTypes = FrequencyTypes.SIMPLE_INTEREST
     ):
-        """Simple-compounded forward rate between dates.
+        """Forward rate between dates with specified compounding.
 
-        accrual_dc_type is used for the forward accrual denominator.
-        self.curve_dc_type is used for curve time conversion / interpolation.
+        The accrual day-count convention determines the forward
+        period length. The curve day-count convention determines
+        the numerical times used to obtain discount factors.
         """
 
         if not isinstance(accrual_dc_type, DayCountTypes):
             raise FinError("Invalid Accrual Day Count type.")
-
-        if not isinstance(comp_type, CompoundingTypes):
-            raise FinError("Invalid Compounding type.")
-
-        if comp_type == CompoundingTypes.COMPOUNDED and freq_type == None:
-            raise FinError("Require a Frequency type for COMPOUNDING.")
 
         scalar_input = isinstance(start_dt, Date)
         start_dts = [start_dt] if scalar_input else start_dt
@@ -213,7 +206,7 @@ class DiscountCurve:
         t1 = times_from_dates(self.anchor_dt, start_dts, self.curve_dc_type)
         t2 = times_from_dates(self.anchor_dt, end_dts, self.curve_dc_type)
 
-        rates = self.fwd_rate_t(t1, t2, accruals, comp_type, freq_type)
+        rates = self.fwd_rate_t(t1, t2, accruals, freq_type)
 
         if scalar_input:
             return float(rates[0])
@@ -227,13 +220,9 @@ class DiscountCurve:
         start_t: Union[float, list, np.ndarray],
         end_t: Union[float, list, np.ndarray],
         accrual: Union[float, list, np.ndarray] = None,
-        comp_type: CompoundingTypes = CompoundingTypes.MMKT,
         freq_type: FrequencyTypes = None,
     ):
         """Forward rate between curve times."""
-
-        if comp_type == CompoundingTypes.COMPOUNDED and freq_type is None:
-            raise FinError("Require Frequency type for COMPOUNDED interest.")
 
         t1, scalar_input_1 = self._to_time_array(start_t)
         t2, scalar_input_2 = self._to_time_array(end_t)
@@ -267,10 +256,10 @@ class DiscountCurve:
         df2 = self.df_t(t2)
         df_ratio = df1 / df2
 
-        if comp_type == CompoundingTypes.CONTINUOUS:
+        if freq_type == FrequencyTypes.CONTINUOUS:
             fwd_rates = np.log(df_ratio) / accruals
 
-        elif comp_type == CompoundingTypes.MMKT:
+        elif freq_type == FrequencyTypes.SIMPLE_INTEREST:
             fwd_rates = (df_ratio - 1.0) / accruals
 
         else:
@@ -380,7 +369,7 @@ class DiscountCurve:
         times, scalar_input = self._to_time_array(t)
 
         if np.any(times < 0):
-            raise FinError("Times to maturity cannot be negative.")
+            raise FinError("Times to maturity cannot be zero or negative.")
 
         times = np.maximum(times, G_SMALL)
 
@@ -658,7 +647,7 @@ class DiscountCurve:
 
         bumped_disc_curve = DiscountCurve(
             self.anchor_dt,
-            self._df_dates,
+            self._df_dts,
             bumped_dfs,
             self._interp_type,
             self.curve_dc_type,
@@ -699,7 +688,7 @@ class DiscountCurve:
         # Build new curve
         bumped_curve = DiscountCurve(
             anchor_dt=self.anchor_dt,
-            df_dates=self._df_dates,
+            df_dts=self._df_dts,
             df_values=dfs,
             interp_type=interp_type,
             curve_dc_type=self.curve_dc_type,
@@ -772,7 +761,7 @@ class DiscountCurve:
         times: np.ndarray = None,
         ymin: float = None,
         ymax: float = None,
-        filename: str = None,
+        filename: str = ""
     ):
         """Display discount curve."""
 
@@ -829,21 +818,21 @@ class DiscountCurve:
     def log_curve(self, level=2):
 
         log_value(
-            "Object Type", type(self).__name__,
-            "Value Date", self.anchor_dt,
-            "Interpolation Type", self._interp_type,
-            "Curve Day Count", self.curve_dc_type,
+            #            "Object Type", type(self).__name__,
+            "Anchor Date", self.anchor_dt,
+            "Interpolation Type", self._interp_type.name,
+            "Curve Day Count", self.curve_dc_type.name,
             level=2,
         )
 
         log_table(
-            "Date",
+            "Maturity Date",
             "Time (Years)",
             "Discount Factor",
             level=3,
         )
 
-        for dt, t, df in zip(self._df_dates, self._times, self._dfs):
+        for dt, t, df in zip(self._df_dts, self._times, self._dfs):
             log_row(dt, t, df)
 
     ###########################################################################
@@ -855,7 +844,7 @@ class DiscountCurve:
         s += label_to_string("VALUE DATE", (self.anchor_dt.str()))
 
         s += "    DATES      TIMES(YRS) DISC FACTORS\n"
-        for dt, t, df in zip(self._df_dates, self._times, self._dfs):
+        for dt, t, df in zip(self._df_dts, self._times, self._dfs):
             s += label_to_string(f"{str(dt):>12}", f"{t:12.6f}", f"{df:12.8f}\n")
 
         if hasattr(self, "_interp_type") and self._interp_type is not None:
