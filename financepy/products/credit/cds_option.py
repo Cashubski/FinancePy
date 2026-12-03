@@ -226,7 +226,6 @@ class CDSOption:
         """print out details of the CDS contract and all the calculated
         cash flows"""
         s = label_to_string("OBJECT TYPE", type(self).__name__)
-        s += label_to_string("EFFECTIVE DATE", self.step_in_dt)
         s += label_to_string("EXPIRY DATE", self.expiry_dt)
         s += label_to_string("TERMINATION DATE", self.maturity_dt)
         s += label_to_string("STRIKE SPREAD", self.strike_cpn * 10000, "bp\n")
