@@ -1,3 +1,4 @@
 EXAMINING CHANGES IN NEW OUTPUT AND GOLDEN FOR Module: regression_test_model_heston 
+Row#  2  WARNING: Calculation time has changed by -51.22  percent. 
 Analysis of  regression_test_model_heston  completed with  0  errors and  15  warnings. 
 NUM LINES: 18 ====> ERRORS: 0  WARNINGS: 15 

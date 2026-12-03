@@ -112,7 +112,7 @@ def test_physical_swaption_matches_cashflows_and_gaussian_payoff(expiry, sabr):
     for sign, side in [(1, SwapTypes.PAY), (-1, SwapTypes.RECEIVE)]:
         swaption = IborSwaption(
             settlement, expiry, dates[-1], side, strike, FrequencyTypes.ANNUAL,
-            DayCountTypes.ACT_365F, notional=NOTIONAL, cal_type=CalendarTypes.NONE,
+            DayCountTypes.ACT_365F, notional=NOTIONAL, calendar_type=CalendarTypes.NONE,
         )
         value = swaption.value(VALUE_DT, curve, model)
         multiplier = NOTIONAL * annuity / _discount(settlement)
@@ -137,7 +137,7 @@ def test_forward_cap_floor_matches_sum_of_caplet_payoffs(strike, sabr):
     for sign, side in [(1, CapFloorTypes.CAP), (-1, CapFloorTypes.FLOOR)]:
         cap_floor = IborCapFloor(
             dates[0], dates[-1], side, strike, accrual_dc_type=DayCountTypes.ACT_365F,
-            notional=NOTIONAL, cal_type=CalendarTypes.NONE,
+            notional=NOTIONAL, calendar_type=CalendarTypes.NONE,
         )
         expected_legs = []
         for start, end in zip(dates, dates[1:]):

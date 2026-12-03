@@ -1,5 +1,4 @@
 EXAMINING CHANGES IN NEW OUTPUT AND GOLDEN FOR Module: regression_test_model_rates_hw 
-Row#  3  WARNING: Calculation time has changed by 66.31  percent. 
 ERROR: Mismatch in headers. Rerun! 
 ERROR: Mismatch in headers. Rerun! 
 ERROR: Mismatch in headers. Rerun! 

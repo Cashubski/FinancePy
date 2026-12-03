@@ -1,11 +1,9 @@
 EXAMINING CHANGES IN NEW OUTPUT AND GOLDEN FOR Module: regression_test_equity_american_option 
-Row#  5  WARNING: Calculation time has changed by 74.87  percent. 
-Row#  12  WARNING: Calculation time has changed by 149.06  percent. 
-Row#  17  WARNING: Calculation time has changed by 122.33  percent. 
-Row#  23  WARNING: Calculation time has changed by 78.49  percent. 
-Row#  32  WARNING: Calculation time has changed by 80.87  percent. 
-Row#  33  WARNING: Calculation time has changed by 96.22  percent. 
-Row#  40  WARNING: Calculation time has changed by 58.25  percent. 
-Row#  57  WARNING: Calculation time has changed by 52.47  percent. 
+Row#  5  WARNING: Calculation time has changed by 66.77  percent. 
+Row#  18  WARNING: Calculation time has changed by 55.84  percent. 
+Row#  36  WARNING: Calculation time has changed by 10532.15  percent. 
+Row#  48  WARNING: Calculation time has changed by 11240.21  percent. 
+Row#  50  WARNING: Calculation time has changed by 4010.00  percent. 
+Row#  51  WARNING: Calculation time has changed by 7437.86  percent. 
 Analysis of  regression_test_equity_american_option  completed with  0  errors and  39  warnings. 
 NUM LINES: 62 ====> ERRORS: 0  WARNINGS: 39 

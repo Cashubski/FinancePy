@@ -25,8 +25,8 @@ def _fixed_leg(effective_dt, termination_dt, freq_type, end_of_month=False):
         freq_type,
         DayCountTypes.THIRTY_E_360_ISDA,
         notional=NOTIONAL,
-        cal_type=CalendarTypes.WEEKEND,
-        bd_type=BusDayAdjustTypes.MODIFIED_FOLLOWING,
+        calendar_type=CalendarTypes.WEEKEND,
+        bus_day_adjust_type=BusDayAdjustTypes.MODIFIED_FOLLOWING,
         end_of_month=end_of_month,
     )
 

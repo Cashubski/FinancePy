@@ -133,7 +133,7 @@ def test_asset_swap_spread_is_zero_at_the_curve_price(settle_dt):
         FrequencyTypes.SEMI_ANNUAL,
         DayCountTypes.ACT_ACT_ICMA,
         ex_div_days=7,
-        cal_type=CalendarTypes.UNITED_KINGDOM,
+        calendar_type=CalendarTypes.UNITED_KINGDOM,
     )
     curve = FlatDiscountCurve(settle_dt, 0.04)
     dirty_price = bond.dirty_price_from_discount_curve(settle_dt, curve)

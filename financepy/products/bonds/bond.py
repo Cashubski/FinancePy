@@ -1695,7 +1695,7 @@ class Bond:
         begin price includes and the end price does not. On the maturity date
         the end price includes the final coupon unless the bond is ex-dividend."""
 
-        cal = Calendar(self.cal_type)
+        cal = Calendar(self.calendar_type)
 
         def is_entitled(settle_dt, cpn_dt, ex_div_dt):
             return settle_dt < cpn_dt and settle_dt <= ex_div_dt
