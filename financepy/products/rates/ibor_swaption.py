@@ -258,7 +258,7 @@ class IborSwaption:
 
         elif isinstance(model, BKTree):
 
-            model.build_tree(t_mat, discount_curve._times, discount_curve._dfs)
+            model.build_tree(t_mat, *discount_curve.tree_dfs(t_mat))
             swaption_px = model.bermudan_swaption(
                 t_exp,
                 t_mat,
@@ -278,7 +278,7 @@ class IborSwaption:
 
         elif isinstance(model, BDTTree):
 
-            model.build_tree(t_mat, discount_curve._times, discount_curve._dfs)
+            model.build_tree(t_mat, *discount_curve.tree_dfs(t_mat))
             swaption_px = model.bermudan_swaption(
                 t_exp,
                 t_mat,

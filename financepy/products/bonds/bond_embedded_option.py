@@ -175,8 +175,7 @@ class BondEmbeddedOption:
 
         maturity_dt = self.bond.maturity_dt
         t_mat = (maturity_dt - settle_dt) / G_DAYS_IN_YEAR
-        df_times = discount_curve._times
-        df_values = discount_curve._dfs
+        df_times, df_values = discount_curve.tree_dfs(t_mat)
 
         face_amount = self.par
 
