@@ -44,7 +44,7 @@ def test_zcis_par_rate_and_round_trip():
         dc_type=DayCountTypes.ACT_365F,
         notional=1_000_000.0,
         calendar_type=CalendarTypes.NONE,
-        bd_type=BusDayAdjustTypes.NONE,
+        bus_day_adjust_type=BusDayAdjustTypes.NONE,
     )
 
     par = swap.fair_rate(value_dt, discount_curve, infl_curve)
@@ -59,7 +59,7 @@ def test_zcis_par_rate_and_round_trip():
         dc_type=DayCountTypes.ACT_365F,
         notional=1_000_000.0,
         calendar_type=CalendarTypes.NONE,
-        bd_type=BusDayAdjustTypes.NONE,
+        bus_day_adjust_type=BusDayAdjustTypes.NONE,
     )
     assert par_swap.value(value_dt, discount_curve, infl_curve) == pytest.approx(
         0.0, abs=1e-8
@@ -139,7 +139,7 @@ def test_midlife_and_maturity_valuation():
         swap_type=InflationSwapTypes.YEAR_ON_YEAR,
         freq_type=FrequencyTypes.ANNUAL,
         calendar_type=CalendarTypes.NONE,
-        bd_type=BusDayAdjustTypes.NONE,
+        bus_day_adjust_type=BusDayAdjustTypes.NONE,
     )
 
     # After 2 years, only the 3rd-year coupon remains
