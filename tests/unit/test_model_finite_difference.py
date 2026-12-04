@@ -15,6 +15,7 @@ from financepy.models.bs_american_analytic import american_value
 from financepy.models.finite_difference import black_scholes_fd, fn_dx, fn_dxx
 from financepy.models.finite_difference import solve_tridiagonal_matrix
 from financepy.models.finite_difference import band_matrix_multiplication
+from financepy.utils.math import transpose_tridiagonal_matrix
 
 ########################################################################################
 
@@ -670,3 +671,27 @@ def test_band_matrix_multiplication():
     np.testing.assert_array_almost_equal(
         band_matrix_multiplication(m, 1, 1, u), np.array([0.04] * 4)
     )
+
+
+########################################################################################
+
+
+def _tridiagonal_to_dense(a_matrix):
+    n = a_matrix.shape[0]
+    dense = np.zeros((n, n))
+    for i in range(n):
+        if i > 0:
+            dense[i, i - 1] = a_matrix[i, 0]
+        dense[i, i] = a_matrix[i, 1]
+        if i < n - 1:
+            dense[i, i + 1] = a_matrix[i, 2]
+    return dense
+
+
+def test_transpose_tridiagonal_matrix():
+    # Non-symmetric matrix: the sub- and super-diagonals must also shift by a row
+    m = np.array([[0.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0], [10.0, 11.0, 0.0]])
+
+    mt = transpose_tridiagonal_matrix(m)
+
+    np.testing.assert_array_equal(_tridiagonal_to_dense(mt), _tridiagonal_to_dense(m).T)
