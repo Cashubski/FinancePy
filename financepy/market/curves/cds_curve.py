@@ -232,7 +232,9 @@ class CDSCurve:
 
             maturity_dt = self.cds_contracts[i].maturity_dt
 
-            settle_dt = self.cds_contracts[i].get_settle_dt(self.anchor_dt)
+            settle_dt = self.cds_contracts[i].get_settle_dt(
+                self.anchor_dt, settle_dt=self.settle_dt
+            )
 
             argtuple = (
                 self,
