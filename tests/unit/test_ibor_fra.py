@@ -59,3 +59,42 @@ def test_fra_pay_fixed_sign_matches_swap_convention():
         DayCountTypes.THIRTY_E_360, notional,
     )
     assert swap.value(value_dt, curve) > 0.0
+
+
+def test_fra_cashflow_report_and_forward_rate_risk():
+    """With pv_only=False the FRA returns its value and a cashflow report,
+    so it can be used in the forward rate risk report. A 1bp bump to the
+    overnight forwards between the FRA start and maturity scales the
+    maturity discount factor by exp(-1bp * tau), so the pay-fixed FRA,
+    worth N * (P(T1) - (1 + alpha * K) * P(T2)), gains
+    N * (1 + alpha * K) * P(T2) * tau * 1bp to first order. Bumping the
+    forwards before the start scales both by exp(-1bp * t1), so the value
+    changes by -t1 * V * 1bp."""
+    import financepy.products.rates.ibor_curve_risk_engine as re
+
+    value_dt = Date(6, 10, 2021)
+    start_dt = Date(6, 1, 2022)
+    maturity_dt = Date(6, 4, 2022)
+    curve = FlatDiscountCurve(value_dt, 0.04)
+    notional = 1_000_000.0
+    fra_rate = 0.03
+    fra = IborFRA(start_dt, maturity_dt, fra_rate, DayCountTypes.ACT_360, notional)
+
+    value, cashflows = fra.value(value_dt, curve, pv_only=False)
+    assert value == pytest.approx(fra.value(value_dt, curve), rel=1e-12)
+    assert len(cashflows) == 1
+    assert cashflows["payment_date"][0] == maturity_dt
+    assert cashflows["payment_pv"][0] == pytest.approx(value, rel=1e-12)
+    assert cashflows["payment"][0] * cashflows["payment_df"][0] == pytest.approx(value, rel=1e-12)
+
+    grid = [value_dt, start_dt, maturity_dt, Date(6, 10, 2022)]
+    _, report, _ = re.forward_rate_risk_report_custom_grid(curve, grid, [fra], trade_labels=["fra"])
+
+    alpha = DayCount(DayCountTypes.ACT_360).year_frac(start_dt, maturity_dt)[0]
+    tau = (maturity_dt - start_dt) / 365.0
+    expected = notional * (1.0 + alpha * fra_rate) * curve.df(maturity_dt) * tau * 1e-4
+    assert report[re.DV01_PREFIX + "fra"][1] == pytest.approx(expected, rel=1e-4)
+    # Before the start both discount factors scale by exp(-1bp * t1)
+    t1 = (start_dt - value_dt) / 365.0
+    assert report[re.DV01_PREFIX + "fra"][0] == pytest.approx(-t1 * value * 1e-4, rel=1e-3)
+    assert report[re.DV01_PREFIX + "fra"][2] == pytest.approx(0.0, abs=1e-9)
