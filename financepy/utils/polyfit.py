@@ -107,7 +107,7 @@ def _ensure_impls():
             # Fall back silently to NumPy if Numba unavailable or unsupported op
             pass
     _fit_poly_impl = _fit_poly_numpy
-    _eval_poly_impl = _eval_poly_numpy
+    _eval_poly_impl = _eval_polynomial_numpy
 
 
 # ----------------------- Public API ---------------------------------
