@@ -127,6 +127,16 @@ class BarrierTypes(Enum):
 ########################################################################################
 
 
+class KnockInTypes(Enum):
+    """How a knock-in barrier is monitored: continuously over the life of the
+    product, or only at maturity."""
+
+    CONTINUOUS = 1
+    AT_MATURITY = 2
+
+########################################################################################
+
+
 class CapFloorTypes(Enum):
     """Enumeration of cap/floor types."""
 
