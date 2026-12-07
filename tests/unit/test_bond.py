@@ -55,25 +55,28 @@ def test_bondtutor_example():
         ex_div_days,
     )
 
-    dirty_price = bond.dirty_price_from_ytm(settle_dt, y)
+    # The reference values discount the fractional first period with compounding.
+    conv_type = YTMCalcType.UK_DMO
+
+    dirty_price = bond.dirty_price_from_ytm(settle_dt, y, conv_type)
     assert my_round(dirty_price) == my_round(108.7696)
-    clean_price = bond.clean_price_from_ytm(settle_dt, y)
+    clean_price = bond.clean_price_from_ytm(settle_dt, y, conv_type)
     assert my_round(clean_price) == my_round(106.5625)
     accrued_interest = bond.accrued_interest(settle_dt, face)
     assert my_round(accrued_interest) == my_round(22071.8232)
-    ytm = bond.yield_to_maturity(settle_dt, clean_price)
+    ytm = bond.yield_to_maturity(settle_dt, clean_price, conv_type)
     assert my_round(ytm) == my_round(0.0622)
 
-    duration = bond.dollar_duration(settle_dt, y)
+    duration = bond.dollar_duration(settle_dt, y, conv_type)
     assert my_round(duration) == my_round(301.246)
 
-    modified_duration = bond.modified_duration(settle_dt, y)
+    modified_duration = bond.modified_duration(settle_dt, y, conv_type)
     assert my_round(modified_duration) == my_round(2.77)
 
-    macaulay_duration = bond.macaulay_duration(settle_dt, y)
+    macaulay_duration = bond.macaulay_duration(settle_dt, y, conv_type)
     assert my_round(macaulay_duration) == my_round(2.856)
 
-    conv = bond.convexity_from_ytm(settle_dt, y)
+    conv = bond.convexity_from_ytm(settle_dt, y, conv_type)
     assert my_round(conv) == my_round(9.67)
 
 
@@ -112,10 +115,10 @@ def test_bloomberg_us_treasury_example():
     assert my_round(ytm) == my_round(0.0240)
 
     dirty_price = bond.dirty_price_from_ytm(settle_dt, ytm)
-    assert my_round(dirty_price) == my_round(100.2149)
+    assert my_round(dirty_price) == my_round(100.2132)
 
     clean_price = bond.clean_price_from_ytm(settle_dt, ytm)
-    assert my_round(clean_price) == my_round(99.7825)
+    assert my_round(clean_price) == my_round(99.7808)
 
     accrued_interest = bond.accrued_interest(settle_dt, face)
     assert my_round(accrued_interest) == my_round(0.4324)
@@ -124,16 +127,16 @@ def test_bloomberg_us_treasury_example():
     assert my_round(accddays) == my_round(67.0)
 
     duration = bond.dollar_duration(settle_dt, ytm)
-    assert my_round(duration) == my_round(869.093)
+    assert my_round(duration) == my_round(869.216)
 
     modified_duration = bond.modified_duration(settle_dt, ytm)
-    assert my_round(modified_duration) == my_round(8.672)
+    assert my_round(modified_duration) == my_round(8.674)
 
     macaulay_duration = bond.macaulay_duration(settle_dt, ytm)
-    assert my_round(macaulay_duration) == my_round(8.776)
+    assert my_round(macaulay_duration) == my_round(8.778)
 
     conv = bond.convexity_from_ytm(settle_dt, ytm)
-    assert my_round(conv) == my_round(85.17)
+    assert my_round(conv) == my_round(85.138)
 
 
 ########################################################################################
@@ -169,10 +172,10 @@ def test_bloomberg_apple_corp_example():
     assert my_round(ytm) == my_round(0.023)
 
     dirty_price = bond.dirty_price_from_ytm(settle_dt, ytm)
-    assert my_round(dirty_price) == my_round(102.0932)
+    assert my_round(dirty_price) == my_round(102.0916)
 
     clean_price = bond.clean_price_from_ytm(settle_dt, ytm)
-    assert my_round(clean_price) == my_round(101.5832)
+    assert my_round(clean_price) == my_round(101.5816)
 
     accddays = bond.accrued_days
     assert accddays == 68
@@ -181,16 +184,42 @@ def test_bloomberg_apple_corp_example():
     assert my_round(accrued_interest) == my_round(0.51)
 
     duration = bond.dollar_duration(settle_dt, ytm)
-    assert my_round(duration) == my_round(456.578)
+    assert my_round(duration) == my_round(456.709)
 
     modified_duration = bond.modified_duration(settle_dt, ytm)
-    assert my_round(modified_duration) == my_round(4.472)
+    assert my_round(modified_duration) == my_round(4.474)
 
     macaulay_duration = bond.macaulay_duration(settle_dt, ytm)
-    assert my_round(macaulay_duration) == my_round(4.525)
+    assert my_round(macaulay_duration) == my_round(4.526)
 
     conv = bond.convexity_from_ytm(settle_dt, ytm)
-    assert my_round(conv) == my_round(23.024)
+    assert my_round(conv) == my_round(22.98)
+
+
+########################################################################################
+
+
+def test_default_conventions_round_trip_between_coupon_dates():
+    bond = Bond(
+        Date(15, 5, 2020),
+        Date(15, 5, 2030),
+        0.05,
+        FrequencyTypes.SEMI_ANNUAL,
+        DayCountTypes.THIRTY_E_360,
+    )
+    settle_dt = Date(15, 8, 2025)
+    ytm = 0.06
+
+    clean_price = bond.clean_price_from_ytm(settle_dt, ytm)
+    assert np.isclose(bond.yield_to_maturity(settle_dt, clean_price), ytm, atol=1e-10)
+
+    dirty_price = bond.dirty_price_from_ytm(settle_dt, ytm)
+    assert dirty_price == bond.dirty_price_from_ytm(
+        settle_dt, ytm, YTMCalcType.US_TREASURY
+    )
+    assert bond.modified_duration(settle_dt, ytm) == bond.modified_duration(
+        settle_dt, ytm, YTMCalcType.US_TREASURY
+    )
 
 
 ########################################################################################
@@ -206,7 +235,7 @@ def test_principal_scales_accrued_interest_with_face():
     )
     settle_dt = Date(1, 3, 2025)
     ytm = 0.05
-    clean_price = bond.clean_price_from_ytm(settle_dt, ytm)
+    clean_price = bond.clean_price_from_ytm(settle_dt, ytm, YTMCalcType.UK_DMO)
 
     principal_100 = bond.principal(settle_dt, ytm, 100.0, YTMCalcType.UK_DMO)
     principal_million = bond.principal(
