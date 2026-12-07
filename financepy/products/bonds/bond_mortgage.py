@@ -3,7 +3,11 @@
 ##############################################################################
 
 from enum import Enum
-from math import exp, expm1, log1p
+from math import exp, expm1, isfinite, log1p
+from collections.abc import Sequence
+
+import numpy as np
+import pandas as pd
 
 from ...utils.error import FinError
 from ...utils.frequency import annual_frequency, FrequencyTypes
@@ -130,6 +134,68 @@ class BondMortgage:
             self.principal_flows.append(principal_flow)
             self.principal_remaining.append(principal)
             self.total_flows.append(monthly_flow)
+
+    ###########################################################################
+
+    def prepayment_schedule(
+        self, zero_rate: float, cpr: float | Sequence[float]
+    ) -> pd.DataFrame:
+        """Project cash flows from a homogeneous pool of level-payment loans.
+
+        Supply an annual conditional prepayment rate in [0, 1], either constant
+        or one value per payment period. In each period, first collect contractual
+        interest and scheduled principal, and then apply prepayments to the
+        surviving balance. Each surviving loan keeps its original payment schedule.
+        This is a pool projection, not a recast of a single loan.
+
+        For monthly payments, single monthly mortality equals 1-(1-CPR)**(1/12)
+        (SIFMA Uniform Practices, Standard Formulas, chapter SF, section B).
+        Other payment frequencies use the corresponding periodic rate.
+        The result has one row per payment date and does not change mortgage state.
+        """
+        dates = self.schedule.adjusted_dts[1:]
+        n = len(dates)
+        frequency = annual_frequency(self.freq_type)
+        if self.freq_type in (FrequencyTypes.ZERO, FrequencyTypes.SIMPLE_INTEREST,
+                              FrequencyTypes.CONTINUOUS):
+            raise FinError("Pool projections require a regular payment frequency.")
+        rate = zero_rate / frequency
+        if n == 0 or not isfinite(rate) or rate <= -1:
+            raise FinError("A nonempty schedule and a finite periodic rate > -1 are required.")
+        if not isfinite(self.principal) or self.principal < 0:
+            raise FinError("Pool principal must be finite and nonnegative.")
+        speeds = np.asarray(cpr, dtype=float)
+        if speeds.ndim == 0:
+            speeds = np.full(n, speeds.item())
+        if speeds.shape != (n,) or not np.all((0 <= speeds) & (speeds <= 1)):
+            raise FinError("CPR must be in [0, 1], with one value per payment or a scalar.")
+
+        balance = self.principal
+        rows = []
+        for i, (date, speed) in enumerate(zip(dates, speeds)):
+            remaining = n - i
+            interest = balance * rate
+            # Scheduled principal fraction for a surviving loan with m payments
+            # left: r / ((1+r)**m - 1). Avoid cancellation near zero and
+            # overflow for large positive exponents.
+            if remaining == 1:
+                fraction = 1.0
+            elif rate == 0:
+                fraction = 1.0 / remaining
+            else:
+                x = remaining * log1p(rate)
+                fraction = (-rate * exp(-x) / expm1(-x) if rate > 0
+                            else rate / expm1(x))
+            scheduled = balance * fraction
+            balance -= scheduled
+            mortality = 1.0 if speed == 1 else -expm1(log1p(-speed) / frequency)
+            prepayment = balance * mortality
+            balance -= prepayment
+            rows.append((date, interest, scheduled, prepayment, balance,
+                         interest + scheduled + prepayment))
+
+        return pd.DataFrame(rows, columns=["payment_date", "interest", "scheduled_principal",
+                                           "prepayment", "balance", "total_flow"])
 
     ###########################################################################
 
