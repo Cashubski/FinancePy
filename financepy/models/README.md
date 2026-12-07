@@ -32,6 +32,7 @@ There are two main short rate models.
 * Vasicek is a short rate model that assumes mean-reversion and normal volatility. It has a closed form solution for bond prices. It does not have the flexibility to fit a term structure of interest rates. For that you need to use the more flexible Hull-White model.
 
 ### Arbitrage Free Rate Models
+* G2PlusPlus fits the initial discount curve with two correlated Gaussian short-rate factors. It provides exact conditional factor moments, zero-coupon bond prices given the two factors, and European call and put prices on zero-coupon bonds. It uses the supplied curve directly through df_t and does not require a lattice or numerical forward-rate derivatives.
 * BKTree is a short rate model in which the log of the short rate follows a mean-reverting normal process. It refits the interest rate term structure. It is implemented as a trinomial tree and allows valuation of European and American-style rate-based options.
 * HWTree is a short rate model in which the short rate follows a mean-reverting normal process. It fits the interest rate term structure. It is implemented as a trinomial tree and allows valuation of European and American-style rate-based options. It also implements Jamshidian's decomposition of the bond option for European options.
 
