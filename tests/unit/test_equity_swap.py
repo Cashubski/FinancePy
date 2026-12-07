@@ -1,5 +1,7 @@
 # Copyright (C) 2018, 2019, 2020 Dominic O'Kane
 
+import math
+
 import pytest
 
 from financepy.utils.date import Date
@@ -325,3 +327,139 @@ def test_equity_leg_requires_fixing_for_later_in_progress_reset_period():
     )
 
     assert swap.equity_leg.payment_pvs[2] == pytest.approx(expected)
+
+
+def _forward_price(spot, value_dt, dt, index_rate, dividend_rate):
+    return spot * math.exp((index_rate + dividend_rate) * (dt - value_dt) / 365.0)
+
+
+def _expected_equity_leg(leg, value_dt, spot, reset_price, rates):
+    discount_rate, index_rate, dividend_rate = rates
+    pvs = []
+    notionals = []
+    for start_dt, end_dt, payment_dt in zip(
+        leg.start_accd_dts, leg.end_accd_dts, leg.payment_dts
+    ):
+        if start_dt <= value_dt:
+            start_price = reset_price
+        else:
+            start_price = _forward_price(
+                spot, value_dt, start_dt, index_rate, dividend_rate
+            )
+        end_price = _forward_price(spot, value_dt, end_dt, index_rate, dividend_rate)
+        df_payment = math.exp(-discount_rate * (payment_dt - value_dt) / 365.0)
+        pvs.append(leg.quantity * (end_price - start_price) * df_payment)
+        notionals.append(leg.quantity * start_price)
+    return pvs, notionals
+
+
+def _three_year_annual_leg():
+    return EquitySwapLeg(
+        Date(4, 1, 2027),
+        Date(4, 1, 2030),
+        SwapTypes.RECEIVE,
+        FrequencyTypes.ANNUAL,
+        DayCountTypes.ACT_365F,
+        100.0,
+        1000.0,
+    )
+
+
+@pytest.mark.parametrize(
+    "value_dt, spot, reset_price",
+    [
+        (Date(4, 1, 2027), 100.0, 100.0),
+        (Date(5, 7, 2027), 110.0, 100.0),
+    ],
+)
+def test_equity_leg_future_periods_pay_fixed_quantity_forward_return(
+    value_dt, spot, reset_price
+):
+    rates = (0.04, 0.06, 0.02)
+    leg = _three_year_annual_leg()
+    discount_curve = FlatDiscountCurve(value_dt, rates[0])
+    index_curve = FlatDiscountCurve(value_dt, rates[1])
+    dividend_curve = FlatDiscountCurve(value_dt, rates[2])
+
+    actual = leg.value(
+        value_dt,
+        discount_curve,
+        index_curve,
+        dividend_curve,
+        spot,
+        reset_price,
+    )
+
+    expected_pvs, expected_notionals = _expected_equity_leg(
+        leg, value_dt, spot, reset_price, rates
+    )
+
+    assert len(expected_pvs) == 3
+    assert leg.payment_pvs == pytest.approx(expected_pvs, rel=1e-12)
+    assert actual == pytest.approx(sum(expected_pvs), rel=1e-12)
+    assert leg.last_notionals == pytest.approx(expected_notionals, rel=1e-12)
+
+
+def test_equity_swap_with_matching_index_curve_and_no_dividends_is_worth_zero():
+    effective_dt = Date(4, 1, 2027)
+    maturity_dt = Date(4, 1, 2030)
+    curve = FlatDiscountCurve(effective_dt, 0.05)
+    no_dividends = FlatDiscountCurve(effective_dt, 0.0)
+    spot = 100.0
+
+    for rate_freq_type in (FrequencyTypes.ANNUAL, FrequencyTypes.QUARTERLY):
+        swap = EquitySwap(
+            effective_dt,
+            maturity_dt,
+            SwapTypes.RECEIVE,
+            FrequencyTypes.ANNUAL,
+            DayCountTypes.ACT_365F,
+            spot,
+            1000.0,
+            rate_freq_type=rate_freq_type,
+            rate_dc_type=DayCountTypes.ACT_365F,
+        )
+
+        assert abs(swap.value(effective_dt, curve, curve, no_dividends)) < 1e-6
+
+
+def test_equity_swap_rate_leg_accrues_on_forward_notionals():
+    effective_dt = Date(4, 1, 2027)
+    maturity_dt = Date(4, 1, 2030)
+    rates = (0.04, 0.06, 0.02)
+    discount_curve = FlatDiscountCurve(effective_dt, rates[0])
+    index_curve = FlatDiscountCurve(effective_dt, rates[1])
+    dividend_curve = FlatDiscountCurve(effective_dt, rates[2])
+    spot = 100.0
+    quantity = 1000.0
+
+    swap = EquitySwap(
+        effective_dt,
+        maturity_dt,
+        SwapTypes.RECEIVE,
+        FrequencyTypes.ANNUAL,
+        DayCountTypes.ACT_365F,
+        spot,
+        quantity,
+        rate_freq_type=FrequencyTypes.ANNUAL,
+        rate_dc_type=DayCountTypes.ACT_365F,
+    )
+
+    actual = swap.value(effective_dt, discount_curve, index_curve, dividend_curve)
+
+    equity_pvs, notionals = _expected_equity_leg(
+        swap.equity_leg, effective_dt, spot, spot, rates
+    )
+    rate_leg_pv = 0.0
+    for notional, start_dt, end_dt, payment_dt in zip(
+        notionals,
+        swap.equity_leg.start_accd_dts,
+        swap.equity_leg.end_accd_dts,
+        swap.equity_leg.payment_dts,
+    ):
+        index_growth = math.exp(rates[1] * (end_dt - start_dt) / 365.0)
+        df_payment = math.exp(-rates[0] * (payment_dt - effective_dt) / 365.0)
+        rate_leg_pv += notional * (index_growth - 1.0) * df_payment
+
+    assert swap.rate_leg.notional_array == pytest.approx(notionals, rel=1e-12)
+    assert actual == pytest.approx(sum(equity_pvs) - rate_leg_pv, rel=1e-9)

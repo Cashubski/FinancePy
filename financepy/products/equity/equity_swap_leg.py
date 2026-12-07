@@ -181,10 +181,19 @@ class EquitySwapLeg:
         an index curve and an [optional] dividend curve. Discounting is based
         on a supplied discount curve as of the valuation date supplied.
 
-        Each reset period is treated as an independent forward contract:
+        Each reset period is treated as an independent forward contract on a
+        fixed quantity Q whose notional is reset to Q * S at the start of the
+        period. Period i pays Q * (S(t_i) - S(t_{i-1})) at its payment date:
 
-            PV_i = Q * S_0 * df_idx(0, t_{i-1}) * df_div(0, t_{i-1}) * df(0, t_i)
-                    * [1 / (df_idx(0, t_i) * df_div(0, t_i)) - 1]
+            PV_i = Q * [F(t_i) - F(t_{i-1})] * df(t_pay_i) / df(value_dt)
+
+        where F(t) is the forward equity price implied by S_0 = current_price:
+
+            F(t) = S_0 * [df_idx(value_dt) * df_div(value_dt)]
+                       / [df_idx(t) * df_div(t)]
+
+        Q * F(t_{i-1}) is the notional reported in last_notionals, which the
+        rate leg of an EquitySwap accrues on.
 
         For the current (in-progress) period, current_price is the equity level
         at value_dt and current_reset_price is the fixing at the period start.
@@ -288,53 +297,32 @@ class EquitySwapLeg:
             else:
                 # ----------------------------------------------------------------
                 # Future period: both t_{i-1} and t_i are beyond value_dt.
-                #   Each such period is an independent forward contract.
+                #   Each such period is an independent forward contract on a
+                #   fixed quantity, with the notional reset at t_{i-1}:
                 #
-                #   PV_i = Q * S_0
-                #          * [df_idx(0,t_{i-1}) * df_div(0,t_{i-1})]   <- growth to reset
-                #          * df_disc(0,t_i)                              <- discount payment
-                #          * [1/(df_idx(0,t_i)*df_div(0,t_i)) - 1]      <- net equity return
+                #     payment = Q * (S(t_i) - S(t_{i-1}))
                 #
-                #   which equals:
-                #     Q * S_0 * (df_idx_start * df_div_start / (df_idx_end * df_div_end) - 1)
-                #             * df_disc(0,t_i)                           [after cancellation]
+                #   Neither price is known today, so each is replaced by its
+                #   forward from value_dt:
+                #
+                #     F(t) = S_now * (df_idx_now / df_idx(t)) * (df_div_now / df_div(t))
+                #
+                #   Q * F(t_{i-1}) is the expected period-start notional.
                 # ----------------------------------------------------------------
+                df_idx_now = index_curve.df(value_dt)
+                df_div_now = dividend_curve.df(value_dt)
                 df_idx_start = index_curve.df(start_accrued_dt)
                 df_idx_end = index_curve.df(end_accrued_dt)
                 df_div_start = dividend_curve.df(start_accrued_dt)
                 df_div_end = dividend_curve.df(end_accrued_dt)
 
-                # Forward equity growth over the reset period
-                eq_growth = (df_idx_start / df_idx_end) * (df_div_start / df_div_end)
+                growth_to_start = (df_idx_now / df_idx_start) * (df_div_now / df_div_start)
+                growth_to_end = (df_idx_now / df_idx_end) * (df_div_now / df_div_end)
 
-                # Notional at period start (in expectation, funded from today)
-                period_start_notional = self.current_price * self.quantity * df_idx_start * df_div_start
+                period_start_notional = self.current_price * self.quantity * growth_to_start
+                fwd_end_notional = self.current_price * self.quantity * growth_to_end
 
-                # Expected notional at period end
-                fwd_end_notional = period_start_notional * eq_growth  # = S_0 * Q * df_idx_start^2...
-                # Rewrite cleanly:
-                #   payment_amount (undiscounted, in forward measure) =
-                #     S_0 * Q * (eq_growth_cumulative_to_end - eq_growth_cumulative_to_start)
-                # Simplification: the forward payoff from the receiver's perspective is:
-                #   S_{t_i} - S_{t_{i-1}}  (both unknown today)
-                # Its PV = S_0 * Q * (df_idx_start*df_div_start/(df_idx_end*df_div_end) - 1) * df_pay/df_value
-                #        = (fwd_price_end - fwd_price_start) * df_pay / df_value
-                # where fwd_price_k = S_0 * df_idx(0,k) * df_div(0,k) / df_value [already in spot measure]
-
-                fwd_price_start = self.current_price * (df_idx_start / df_value) * (df_div_start / df_value)
-                fwd_price_end = self.current_price * (df_idx_end / df_value) * (df_div_end / df_value)
-
-                # *** Wait — cleaner canonical form (see note below) ***
-                # PV_i = Q * [F(0,t_{i-1}) * df(0,t_i) - F(0,t_i) * df(0,t_i)]  ... doesn't simplify
-                # Correct PV (standard result, no approximation):
-                #   PV_i = Q * S_0 * df_div_start * df_idx_start   (long equity fwd to t_{i-1}, settled at t_i)
-                #        - Q * S_0 * df_div_end   * df_idx_end      (short funded position at t_i)
-                # Both already relative to curve anchor = value_dt base, so divide by df_value^2 ...
-                # Actually if curves are anchored at value_dt, df(value_dt)=1 and this is exact:
-                period_start_notional = self.current_price * self.quantity  # S_0 * Q, known today
-                payment_amount = period_start_notional * (
-                    (df_idx_start * df_div_start) / (df_idx_end * df_div_end) - 1.0
-                )
+                payment_amount = fwd_end_notional - period_start_notional
 
                 index_alpha = self.year_fracs[i_pmnt]
 
