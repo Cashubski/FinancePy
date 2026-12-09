@@ -166,13 +166,15 @@ class SABRShifted:
         """Price an option using Black's model which values in the forward
         measure following a change of measure."""
 
-        f = forward_rate
         t = time_to_expiry
-        k = strike_rate
         sqrt_t = np.sqrt(t)
-        vol = self.black_vol(f, k, t)
+        vol = self.black_vol(forward_rate, strike_rate, t)
 
-        d1 = (np.log((f) / (k)) + vol * vol * t / 2) / (vol * sqrt_t)
+        # The SABR vol is the lognormal vol of the shifted rate
+        f = forward_rate + self._shift
+        k = strike_rate + self._shift
+
+        d1 = (np.log(f / k) + vol * vol * t / 2) / (vol * sqrt_t)
         d2 = d1 - vol * sqrt_t
 
         if call_or_put == OptionTypes.EUROPEAN_CALL:

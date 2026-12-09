@@ -109,7 +109,7 @@ def test_cap():
     assert round(cvalue1, 0) == 2025
     assert round(cvalue2, 0) == 2550
     assert round(cvalue3, 0) == 547
-    assert round(cvalue4, 0) == 604
+    assert round(cvalue4, 0) == 497
     assert round(cvalue5, 0) == 64095
     assert round(cvalue6, 0) == 2030
 
@@ -125,7 +125,7 @@ def test_cap():
     assert round(cvalue1, 4) == 3.3478
     assert round(cvalue2, 4) == 22.5901
     assert round(cvalue3, 4) == 0.0026
-    assert round(cvalue4, 4) == 0.0203
+    assert round(cvalue4, 4) == 0.0013
     assert round(cvalue5, 0) == 51739
     assert round(cvalue6, 4) == 0.1763
 
@@ -163,7 +163,7 @@ def test_floor():
     assert round(cvalue1, 0) == 2209
     assert round(cvalue2, 0) == 2735
     assert round(cvalue3, 0) == 732
-    assert round(cvalue4, 0) == 788
+    assert round(cvalue4, 0) == 681
     assert round(cvalue5, 0) == 64279
     assert round(cvalue6, 0) == 2214
 

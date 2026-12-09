@@ -76,3 +76,24 @@ def test_shifted_sabr_equals_sabr_on_shifted_rates():
             vol = shifted.black_vol(0.02, k, t)
             expected = unshifted.black_vol(0.02 + shift, k + shift, t)
             assert abs(vol - expected) < 1e-14
+
+
+########################################################################################
+
+
+def test_shifted_sabr_value_matches_shifted_black():
+    from financepy.models.black_shifted import BlackShifted
+
+    shift = 0.008
+    model = SABRShifted(0.013345, 0.5, 0.46698, 0.49861, shift)
+    t = 1.0
+    df = 0.99
+
+    # Negative forward, negative strike, and both positive
+    for f, k in [(-0.002, 0.001), (0.0006384, -0.004), (0.0006384, 0.004)]:
+        vol = model.black_vol(f, k, t)
+        black = BlackShifted(vol, shift)
+        for opt_type in [OptionTypes.EUROPEAN_CALL, OptionTypes.EUROPEAN_PUT]:
+            value = model.value(f, k, t, df, opt_type)
+            expected = black.value(f, k, t, df, opt_type)
+            assert abs(value - expected) < 1e-14
