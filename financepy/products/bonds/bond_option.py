@@ -68,8 +68,7 @@ class BondOption:
         t_exp = option_years(value_dt, self.expiry_dt)
         t_mat = option_years(value_dt, self.bond.maturity_dt)
 
-        df_times = discount_curve._times
-        df_values = discount_curve._dfs
+        df_times, df_values = discount_curve.tree_dfs(t_mat)
 
         # We need all the flows in case the option is American
         # and some occur before expiry

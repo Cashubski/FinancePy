@@ -11,7 +11,7 @@ from ...utils.error import FinError
 from ...utils.frequency import annual_frequency, FrequencyTypes
 from ...utils.day_count import DayCount, DayCountTypes
 from ...utils.math import test_monotonicity
-from ...utils.global_vars import G_SMALL
+from ...utils.global_vars import G_DAYS_IN_YEAR, G_SMALL
 from ...utils.schedule import Schedule
 from ...utils.helpers import check_argument_types
 from ...utils.helpers import times_from_dates
@@ -634,6 +634,20 @@ class DiscountCurve:
             return float(dfs[0])
         else:
             return dfs
+
+    ###########################################################################
+
+    def tree_dfs(self, t_max: float):
+        """Times and discount factors for the short rate trees, which measure
+        time as days / G_DAYS_IN_YEAR from the anchor date. A curve on another
+        day count clock is sampled daily out to t_max years."""
+
+        if self.curve_dc_type == DayCountTypes.ACT_365F:
+            return self._times, self._dfs
+
+        days = np.arange(int(t_max * G_DAYS_IN_YEAR) + 2)
+        dfs = self.df(self.anchor_dt.add_days(days))
+        return days / G_DAYS_IN_YEAR, dfs
 
     ###########################################################################
 

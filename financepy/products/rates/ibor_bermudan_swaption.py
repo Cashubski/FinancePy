@@ -160,8 +160,7 @@ class IborBermudanSwaption:
         # Allow exercise on coupon dates but control this later for europeans
         self.call_times = cpn_times
 
-        df_times = discount_curve._times
-        df_values = discount_curve._dfs
+        df_times, df_values = discount_curve.tree_dfs(t_mat)
 
         face_amount = 1.0
         strike_price = 1.0  # Floating leg is assumed to price at par
