@@ -127,7 +127,6 @@ class IborBermudanSwaption:
         #  I need to do this to generate the fixed leg flows
         self.pv01 = self.underlying_swap.pv01(value_dt, discount_curve)
         t_exp = (self.exercise_dt - value_dt) / G_DAYS_IN_YEAR
-        t_mat = (self.maturity_dt - value_dt) / G_DAYS_IN_YEAR
 
         #################################################################
         # For the tree models we need to generate a vector of the coupons
@@ -159,6 +158,10 @@ class IborBermudanSwaption:
 
         # Allow exercise on coupon dates but control this later for europeans
         self.call_times = cpn_times
+
+        # The tree ends on the last payment date, which is the maturity date
+        # moved to a business day, so it can differ from the maturity date
+        t_mat = cpn_times[-1]
 
         df_times, df_values = discount_curve.tree_dfs(t_mat)
 

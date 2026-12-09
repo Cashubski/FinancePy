@@ -54,9 +54,12 @@ def test_tree_horizon_is_measured_from_valuation_date(monkeypatch):
         return original(*args)
 
     monkeypatch.setattr(model, "build_tree", record_tree)
-    make_option().value(fixture.value_dt, fixture.libor_curve, model)
+    option = make_option()
+    option.value(fixture.value_dt, fixture.libor_curve, model)
 
-    expected = (fixture.swap_maturity_dt - fixture.value_dt) / G_DAYS_IN_YEAR
+    # The tree ends on the last fixed leg payment date
+    last_payment_dt = option.underlying_swap.fixed_leg.payment_dts[-1]
+    expected = (last_payment_dt - fixture.value_dt) / G_DAYS_IN_YEAR
     assert horizons == [expected]
 
 

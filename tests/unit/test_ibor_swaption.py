@@ -112,7 +112,7 @@ def test_pay():
     assert round(swap3, 0) == 125188
     assert round(swap4, 0) == 125188
     assert round(swap5, 0) == 125188
-    assert round(swap6, 0) == 124503
+    assert round(swap6, 0) == 124590
 
     k = 0.035
     swaption = IborSwaption(
@@ -136,7 +136,7 @@ def test_pay():
     assert round(swap3, 0) == 62595
     assert round(swap4, 0) == 62596
     assert round(swap5, 0) == 62595
-    assert round(swap6, 0) == 62209
+    assert round(swap6, 0) == 62302
 
     k = 0.065
     swaption = IborSwaption(
@@ -216,7 +216,7 @@ def test_receive():
     assert round(swap3, 0) == 4909
     assert round(swap4, 0) == 5357
     assert round(swap5, 0) == 16
-    assert round(swap6, 0) == 861
+    assert round(swap6, 0) == 805
 
     k = 0.08
     swaption = IborSwaption(
@@ -240,4 +240,4 @@ def test_receive():
     assert round(swap3, 0) == 125183
     assert round(swap4, 0) == 125185
     assert round(swap5, 0) == 125182
-    assert round(swap6, 0) == 124672
+    assert round(swap6, 0) == 124560

@@ -66,9 +66,6 @@ class BondOption:
         model which are all implemented as short rate tree models."""
 
         t_exp = option_years(value_dt, self.expiry_dt)
-        t_mat = option_years(value_dt, self.bond.maturity_dt)
-
-        df_times, df_values = discount_curve.tree_dfs(t_mat)
 
         # We need all the flows in case the option is American
         # and some occur before expiry
@@ -107,6 +104,12 @@ class BondOption:
 
         cpn_times = np.array(cpn_times)
         cpn_flows = np.array(cpn_flows)
+
+        # The tree ends on the last payment date, which is the maturity date
+        # moved to a business day, so it can differ from the maturity date
+        t_mat = cpn_times[-1]
+
+        df_times, df_values = discount_curve.tree_dfs(t_mat)
 
         exercise_type = ExerciseTypes.AMERICAN
 

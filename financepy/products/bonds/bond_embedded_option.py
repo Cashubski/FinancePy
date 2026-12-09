@@ -178,8 +178,9 @@ class BondEmbeddedOption:
         put_times = np.array(put_times)
         put_prices = np.array(put_prices)
 
-        maturity_dt = self.bond.maturity_dt
-        t_mat = (maturity_dt - settle_dt) / G_DAYS_IN_YEAR
+        # The trees end on the last payment date, which is the maturity date
+        # moved to a business day, so it can differ from the maturity date
+        t_mat = cpn_times[-1]
         df_times, df_values = discount_curve.tree_dfs(t_mat)
 
         face_amount = self.par
