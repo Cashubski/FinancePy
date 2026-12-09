@@ -160,10 +160,26 @@ class IborCapFloor:
 
         cap_floor_value = 0.0
         caplet_floorlet_value = 0.0
+
+        # Caplets or floorlets paid on or before the valuation date are worth
+        # nothing. The first unpaid one is valued as the first caplet below.
+        first = 1
+        while first < num_options and self.caplet_floorlet_dates[first] <= value_dt:
+            self.caplet_floorlet_fwd_rates.append(0.0)
+            self.caplet_floorlet_values.append(0.0)
+            self.caplet_floorlet_alphas.append(0.0)
+            self.caplet_floorlet_intrinsic.append(0.0)
+            self.caplet_floorlet_dfs.append(0.0)
+            self.cap_floor_pv.append(0.0)
+            first += 1
+
+        if first == num_options:
+            return 0.0
+
         # Value the first caplet or floorlet with known payoff
 
-        start_dt = self.start_dt
-        end_dt = self.caplet_floorlet_dates[1]
+        start_dt = self.start_dt if first == 1 else self.caplet_floorlet_dates[first - 1]
+        end_dt = self.caplet_floorlet_dates[first]
 
         if self.last_fixing is None:
             fwd_rate = libor_curve.fwd_rate(start_dt, end_dt, self.accrual_dc_type)
@@ -194,7 +210,7 @@ class IborCapFloor:
         self.caplet_floorlet_dfs.append(df)
         self.cap_floor_pv.append(cap_floor_value)
 
-        for i in range(2, num_options):
+        for i in range(first + 1, num_options):
 
             start_dt = self.caplet_floorlet_dates[i - 1]
             end_dt = self.caplet_floorlet_dates[i]
