@@ -98,7 +98,9 @@ class IborFRA:
     ):
         """Determine mark to market value of a FRA contract based on the
         market FRA rate. We allow the pricing to have a different curve for
-        the Libor index and the discounting of promised cash flows."""
+        the Libor index and the discounting of promised cash flows. If pv_only
+        is False, a (value, cashflow report) tuple is returned, as for the
+        swap legs."""
 
         if index_curve is None:
             index_curve = discount_curve
@@ -137,7 +139,7 @@ class IborFRA:
             df["payment_pv"] = v
             df["leg"] = "FRA"
 
-            return (v,)
+            return v, df
 
     ###########################################################################
 
