@@ -89,16 +89,16 @@ def test_fin_inflation_bond_bbg():
 
     assert round(principal, 4) == 116.7116
 
-    duration = bond.dollar_duration(settle_dt, ytm)
+    duration = bond.dollar_duration(settle_dt, ytm, YTMCalcType.UK_DMO)
     assert round(duration, 4) == 305.9297
 
-    modified_duration = bond.modified_duration(settle_dt, ytm)
+    modified_duration = bond.modified_duration(settle_dt, ytm, YTMCalcType.UK_DMO)
     assert round(modified_duration, 3) == 2.940
 
-    macaulay_duration = bond.macaulay_duration(settle_dt, ytm)
+    macaulay_duration = bond.macaulay_duration(settle_dt, ytm, YTMCalcType.UK_DMO)
     assert round(macaulay_duration, 3) == 2.939
 
-    conv = bond.convexity_from_ytm(settle_dt, ytm)
+    conv = bond.convexity_from_ytm(settle_dt, ytm, YTMCalcType.UK_DMO)
     assert round(conv, 3) == 10.195
 
 

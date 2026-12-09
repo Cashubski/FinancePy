@@ -379,7 +379,7 @@ class Bond:
         self,
         settle_dt: Date,
         ytm: float,
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
     ):
         """Calculate the dirty price of bond from its yield to maturity. This
         function is vectorised with respect to the yield input. It implements
@@ -533,7 +533,7 @@ class Bond:
         self,
         settle_dts: (Date, list),
         ytms: (float, list, np.ndarray),
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
     ):
         """
         Calculate dirty prices for vectors of settlement dates or yields.
@@ -659,7 +659,7 @@ class Bond:
         self,
         settle_dt: (Date, List),
         ytm: (float, List),
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
     ):
         """Calculate dollar duration from a 1bp bumped-yield DV01.
 
@@ -685,7 +685,7 @@ class Bond:
         self,
         settle_dt: Date,
         ytm: float,
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
     ):
         """
         Change in dirty price for a +1 basis point increase in yield.
@@ -708,7 +708,7 @@ class Bond:
         self,
         settle_dt: Date,
         ytm: float,
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
     ):
         """Calculate the Macaulay duration of the bond on a settlement date
         given its yield to maturity."""
@@ -784,7 +784,7 @@ class Bond:
         self,
         settle_dt: Date,
         ytm: float,
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
     ):
         """Calculate the modified duration of the bond on a settlement
         date given its yield to maturity."""
@@ -804,7 +804,7 @@ class Bond:
         self,
         settle_dt: Date,
         ytm: float,
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
         day_step: int = 1,
     ):
         """Calculate the change in the dirty price due to moving calendar time
@@ -1102,7 +1102,7 @@ class Bond:
         self,
         settle_dt: Date,
         ytm: float,
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
     ):
         """Calculate the bond convexity from the yield to maturity. This
         function is vectorised with respect to the yield input. This is defined
@@ -1125,7 +1125,7 @@ class Bond:
         self,
         settle_dt: Date,
         ytm: float,
-        convention: YTMCalcType = YTMCalcType.UK_DMO,
+        convention: YTMCalcType = YTMCalcType.US_TREASURY,
     ):
         """Calculate the bond clean price from the yield to maturity. This
         function is vectorised with respect to the yield input."""

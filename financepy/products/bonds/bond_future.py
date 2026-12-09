@@ -2,7 +2,7 @@
 # Copyright (C) 2018, 2019, 2020 Dominic O'Kane
 ########################################################################################
 
-from ...products.bonds.bond import Bond
+from ...products.bonds.bond import Bond, YTMCalcType
 from ...utils.date import Date
 from ...utils.day_count import DayCount, DayCountTypes
 from ...utils.error import FinError
@@ -116,7 +116,9 @@ class BondFuture:
         )
 
         # Calculate clean price of hypothetical bond given coupon yield
-        p = new_bond.clean_price_from_ytm(self.first_delivery_dt, self.cpn)
+        p = new_bond.clean_price_from_ytm(
+            self.first_delivery_dt, self.cpn, YTMCalcType.UK_DMO
+        )
         p = p / 100.0
 
         # Convention is to round the conversion factor to 4dp
