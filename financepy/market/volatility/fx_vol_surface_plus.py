@@ -790,7 +790,7 @@ def _solve_to_horizon(
 
     try:
         if fin_solver_type == SolverTypes.NELDER_MEAD_NUMBA:
-            xopt = nelder_mead(
+            opt = nelder_mead(
                 _obj,
                 np.array(x_inits),
                 bounds=np.array([[], []]).T,
@@ -799,6 +799,7 @@ def _solve_to_horizon(
                 tol_x=tol,
                 max_iter=1000,
             )
+            xopt = opt.x
 
             obj = _obj(xopt, *args)
 

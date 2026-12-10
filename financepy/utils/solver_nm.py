@@ -114,7 +114,8 @@ def nelder_mead(
                         best_vertex + sigma * (vertices[i] - best_vertex), bounds
                     )
                     f_val[i] = fun(vertices[i], *args)
-                sort_ind[1:] = f_val[sort_ind[1:]].argsort() + 1
+                # every vertex but the best has moved, so re-order all of them
+                sort_ind = f_val.argsort()
                 x_bar = (
                     best_vertex
                     + sigma * (x_bar - best_vertex)
