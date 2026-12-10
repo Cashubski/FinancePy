@@ -1,5 +1,7 @@
 """Regression tests for FX forward Black-76 valuation (issue #200)."""
 
+import warnings
+
 import pytest
 
 from financepy.market.curves.flat_discount_curve import FlatDiscountCurve
@@ -122,3 +124,31 @@ def test_fx_black76_matches_spot_model_under_interest_parity(option_type):
     )["v"]
 
     assert forward_model_price == pytest.approx(spot_model_price, rel=1e-12)
+
+
+@pytest.mark.parametrize(
+    "option_type, spot",
+    ((OptionTypes.EUROPEAN_CALL, 1.12), (OptionTypes.EUROPEAN_PUT, 1.08)),
+)
+def test_fx_black76_on_expiry_date_discounts_to_delivery(option_type, spot):
+    # Valued on its expiry date the option is worth its intrinsic value paid
+    # on the delivery date, so Black must keep the domestic discount factor
+    # at zero expiry
+    value_dt = Date(2, 1, 2026)
+    strike = 1.10
+    domestic_curve = FlatDiscountCurve(value_dt, 0.045)
+    foreign_curve = FlatDiscountCurve(value_dt, 0.025)
+    option = FXVanillaOption(
+        value_dt, strike, "EURUSD", option_type, 1_000_000, "USD"
+    )
+
+    expected = domestic_curve.df(option.delivery_dt) * 0.02
+
+    with warnings.catch_warnings():
+        # the product divides by t_exp = 0 when it forms the carry rates
+        warnings.simplefilter("ignore", RuntimeWarning)
+        result = option.value(
+            value_dt, spot, domestic_curve, foreign_curve, Black(0.18)
+        )
+
+    assert result["v"] == pytest.approx(expected, rel=1e-12)

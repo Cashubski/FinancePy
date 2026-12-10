@@ -87,6 +87,11 @@ class Black:
             if self.implementation_type is not BlackTypes.ANALYTICAL:
                 raise FinError("Implementation not available for this product")
 
+            if t == 0.0:
+                # exp(-r t) is 1 over a zero interval whatever r is, so black_value
+                # returns the undiscounted intrinsic value and df is applied here
+                return df * black_value(f, t, k, r, v, opt_type)
+
             return black_value(f, t, k, r, v, opt_type)
 
         if opt_type in (OptionTypes.AMERICAN_CALL, OptionTypes.AMERICAN_PUT):
@@ -120,6 +125,11 @@ class Black:
         if opt_type in (OptionTypes.EUROPEAN_CALL, OptionTypes.EUROPEAN_PUT):
             if self.implementation_type is not BlackTypes.ANALYTICAL:
                 raise FinError("Implementation not available for this product")
+
+            if t == 0.0:
+                # as in value, black_delta cannot discount at t = 0 so df is
+                # applied here
+                return df * black_delta(f, t, k, r, v, opt_type)
 
             return black_delta(f, t, k, r, v, opt_type)
 

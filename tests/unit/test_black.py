@@ -112,6 +112,32 @@ def test_black_zero_expiry_put_intrinsic():
     assert value == max(STRIKE - FWD, 0.0)
 
 
+@pytest.mark.parametrize(
+    "opt_type, strike",
+    [(OptionTypes.EUROPEAN_CALL, 95.0), (OptionTypes.EUROPEAN_PUT, 105.0)],
+)
+def test_black_zero_expiry_intrinsic_discounted(opt_type, strike):
+
+    # An option that expires today can still settle later, as a caplet fixing
+    # today does, so the discount factor must survive at zero expiry
+    model = Black(VOL)
+
+    value = model.value(FWD, strike, 0.0, DF, opt_type)
+
+    assert np.isclose(value, DF * 5.0, atol=1e-14)
+
+
+def test_black_zero_expiry_delta_discounted():
+
+    model = Black(VOL)
+
+    call = model.delta(FWD, 95.0, 0.0, DF, OptionTypes.EUROPEAN_CALL)
+    put = model.delta(FWD, 105.0, 0.0, DF, OptionTypes.EUROPEAN_PUT)
+
+    assert np.isclose(call, DF, atol=1e-14)
+    assert np.isclose(put, -DF, atol=1e-14)
+
+
 def test_black_zero_vol_call_intrinsic_discounted():
 
     model = Black(0.0)
