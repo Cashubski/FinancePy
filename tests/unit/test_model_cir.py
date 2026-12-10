@@ -69,8 +69,8 @@ def test_model_cir():
     )
 
     assert round(p, 4) == 0.7935
-    assert round(p_mc1, 4) == 0.7868
-    assert round(p_mc2, 4) == 0.7870
-    assert round(p_mc3, 4) == 0.7868
-    assert round(p_mc4, 4) == 0.7863
-    assert round(p_mc5, 4) == 0.7932
+    assert round(p_mc1, 4) == 0.7877
+    assert round(p_mc2, 4) == 0.7880
+    assert round(p_mc3, 4) == 0.7877
+    assert round(p_mc4, 4) == 0.7873
+    assert round(p_mc5, 4) == 0.7942

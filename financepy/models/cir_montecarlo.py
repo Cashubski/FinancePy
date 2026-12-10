@@ -321,7 +321,7 @@ def zero_price_mc(
     for i_path in range(num_paths):
 
         r = r0
-        rsum = r0
+        rsum = 0.0
 
         if scheme == CIRNumericalSchemeTypes.EULER.value:
 

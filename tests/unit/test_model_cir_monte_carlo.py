@@ -259,6 +259,80 @@ def test_zero_price_mc_reasonable_against_analytic(scheme):
     assert np.isclose(mc, analytic, atol=5.0e-3)
 
 
+@pytest.mark.parametrize(
+    "scheme",
+    [
+        CIRNumericalSchemeTypes.EULER,
+        CIRNumericalSchemeTypes.LOGNORMAL,
+        CIRNumericalSchemeTypes.MILSTEIN,
+        CIRNumericalSchemeTypes.KAHLJACKEL,
+        CIRNumericalSchemeTypes.EXACT,
+    ],
+)
+def test_zero_price_mc_zero_vol_is_trapezoid_of_deterministic_path(scheme):
+
+    # With sigma = 0 every path is the same deterministic recursion, so the
+    # estimate must equal exp(-trapezoid) of that path to rounding. An extra
+    # r0 in the accumulator would show up as a factor exp(-r0 dt / 2).
+    r0 = 0.08
+    a = 0.30
+    b = 0.03
+    t = 4.0
+    dt = 0.25
+
+    num_steps = int(np.ceil(t / dt))
+    dt_eff = t / num_steps
+
+    # Euler and Milstein step the drift explicitly; the other schemes step the exact mean.
+    explicit_drift = scheme in (CIRNumericalSchemeTypes.EULER, CIRNumericalSchemeTypes.MILSTEIN)
+
+    path = np.empty(num_steps + 1)
+    path[0] = r0
+
+    for i in range(1, num_steps + 1):
+        if explicit_drift:
+            path[i] = path[i - 1] + a * (b - path[i - 1]) * dt_eff
+        else:
+            path[i] = b + (path[i - 1] - b) * np.exp(-a * dt_eff)
+
+    integral = dt_eff * (0.5 * path[0] + path[1:-1].sum() + 0.5 * path[-1])
+    expected = np.exp(-integral)
+
+    mc = zero_price_mc(r0, a, b, 0.0, t, dt, 3, SEED, scheme.value)
+
+    assert mc == pytest.approx(expected, rel=1.0e-12)
+
+
+def test_zero_price_mc_exact_scheme_matches_closed_form_from_long_run_mean():
+
+    # Starting at r0 = b the mean rate is flat, so the trapezoid error of the
+    # rate integral has zero mean and the EXACT sampler reproduces the closed
+    # form up to Monte Carlo noise even with a coarse step. The standard error
+    # of this estimate is about 1.3e-4; the tolerance is under four of them.
+    r0 = 0.05
+    a = 0.50
+    b = 0.05
+    sigma = 0.05
+    t = 5.0
+    dt = 0.50
+
+    analytic = zero_price(r0, a, b, sigma, t)
+
+    mc = zero_price_mc(
+        r0,
+        a,
+        b,
+        sigma,
+        t,
+        dt,
+        50000,
+        SEED,
+        CIRNumericalSchemeTypes.EXACT.value,
+    )
+
+    assert mc == pytest.approx(analytic, abs=5.0e-4)
+
+
 def test_exact_scheme_terminal_mean_matches_analytic_mean():
 
     num_paths = 20000
