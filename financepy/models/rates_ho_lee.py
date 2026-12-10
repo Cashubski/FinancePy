@@ -70,13 +70,18 @@ class ModelRatesHoLee:
         t2: float,
         discount_curve: Any
     ) -> float:
+        """Price at time t1 of a zero coupon bond paying 1 at time t2 given the
+        instantaneous short rate rt1 at t1 and the initial discount curve. This
+        is the Ho-Lee bond price P(t1, t2) = A(t1, t2) exp(-(t2 - t1) rt1) with
+        the forward rate f(0, t1) read from the curve over a short step dt."""
 
-        delta = t2 - t1
-        dt = 1e-10
-        pt1 = discount_curve.df(t1)
-        pt1p = discount_curve.df(t1 + dt)
-        pt2 = discount_curve.df(t2)
-        z = p_fast(t1, t2, rt1, delta, pt1, pt1p, pt2, self._sigma)
+        # rt1 is the instantaneous short rate, so the rate tenor passed to
+        # p_fast must be the same short step dt that defines pt1p.
+        dt = 1e-6
+        pt1 = discount_curve.df_t(t1)
+        pt1p = discount_curve.df_t(t1 + dt)
+        pt2 = discount_curve.df_t(t2)
+        z = p_fast(t1, t2, rt1, dt, pt1, pt1p, pt2, self._sigma)
         return z
 
     ####################################################################################
