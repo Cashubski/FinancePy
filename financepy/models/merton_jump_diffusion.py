@@ -25,7 +25,12 @@ from scipy.optimize import least_squares
 from financepy.models.bs_european_analytic import european_value
 from financepy.models.bs_european_analytic import vega
 from financepy.models.bs_european_analytic import implied_volatility
+from financepy.utils.error import FinError
 from financepy.utils.global_types import OptionTypes
+
+# Most Poisson terms the pricing summation extends itself to when lambda T
+# needs more than max_jumps. A larger max_jumps lifts the limit.
+MAX_AUTO_JUMPS = 100_000
 
 ###############################################################################
 # Helpers
@@ -137,7 +142,11 @@ class MertonJumpDiffusion:
         summation is terminated.
 
     max_jumps : int
-        Maximum number of jump terms in the pricing summation.
+        Number of jump terms available to the pricing summation. The
+        summation is extended to lambda T + 10 sqrt(lambda T) + 10 terms
+        when that is larger, so the Poisson mass is captured whatever
+        lambda T is, up to MAX_AUTO_JUMPS terms. Beyond that max_jumps
+        has to be set explicitly.
     """
 
     ###########################################################################
@@ -223,6 +232,9 @@ class MertonJumpDiffusion:
         Conditional on N_T=n jumps, log(S_T) is Gaussian. Therefore
         the option value is a Poisson-weighted sum of Black-Scholes
         values.
+
+        Raises FinError if lambda T needs more terms than max_jumps and
+        MAX_AUTO_JUMPS allow.
         """
 
         s = float(stock_price)
@@ -252,13 +264,27 @@ class MertonJumpDiffusion:
 
         lambda_t = lam * t
 
+        # The stopping test below can only fire once the series has passed
+        # the bulk of the Poisson mass, which lies within a few sqrt(lambda T)
+        # of lambda T. Size the loop from that as well as from max_jumps, so
+        # the sum is not truncated when lambda T approaches max_jumps.
+        needed_n = np.ceil(lambda_t + 10.0 * np.sqrt(lambda_t) + 10.0)
+
+        if needed_n > max(self.max_jumps, MAX_AUTO_JUMPS):
+            raise FinError(
+                f"MertonJumpDiffusion.value: lambda T = {lambda_t:.4g} needs "
+                f"{needed_n:.0f} Poisson terms; set max_jumps to at least that."
+            )
+
+        max_n = max(self.max_jumps, int(needed_n))
+
         # P(N_T = 0)
         poisson_prob = np.exp(-lambda_t)
 
         cumulative_prob = 0.0
         option_value = 0.0
 
-        for n in range(self.max_jumps + 1):
+        for n in range(max_n + 1):
 
             # --------------------------------------------------------------
             # Conditional total variance
