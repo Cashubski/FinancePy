@@ -3,6 +3,7 @@ from scipy import optimize
 
 from ..utils.math import M
 from ..utils.global_vars import G_SMALL
+from ..utils.error import FinError
 from ..utils.global_types import OptionTypes
 from .bs_european_analytic import european_value
 
@@ -64,8 +65,26 @@ def equity_chooser_value(
     if DEBUG_MODE:
         print("args", argtuple)
 
-    x_init = 0.5 * (k_c + k_p)
-    istar = optimize.newton(_f, x0=x_init, args=argtuple, tol=1e-8, maxiter=50)
+    # _f is non-decreasing in the stock price but is flat or kinked over wide ranges, so a
+    # secant solve from a single start point can fail to converge. Bracket the root and use
+    # Brent's method, as in bs_equity_compound_option.implied_stock_price.
+    lower = G_SMALL
+    upper = max(2.0 * k_c, 2.0 * k_p, 1.0)
+    max_upper = 1.0e12
+
+    f_lower = _f(lower, *argtuple)
+    f_upper = _f(upper, *argtuple)
+
+    while f_lower * f_upper > 0.0:
+
+        upper *= 2.0
+
+        if upper > max_upper:
+            raise FinError("Unable to bracket critical stock price for chooser option.")
+
+        f_upper = _f(upper, *argtuple)
+
+    istar = optimize.brentq(_f, lower, upper, args=argtuple, xtol=1e-12, rtol=1e-12, maxiter=100)
 
     if DEBUG_MODE:
         print("istar", istar)

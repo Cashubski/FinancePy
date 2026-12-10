@@ -155,3 +155,69 @@ def test_equity_chooser_option_derivicom():
     assert_close(v, 1.105)
     assert_close(v_derivicom, 1.0989)
     assert_close(v_mc, 1.1046)
+
+
+########################################################################################
+# Inputs on which the critical stock price solve used to fail
+########################################################################################
+
+# (days to choose date, days to call expiry, days to put expiry, call strike, put strike,
+#  volatility, rate, standard error of value_mc with 200000 paths and seed 11)
+# The root function call(S) - put(S) is kinked when an option expires on the choose date and
+# flat where both options are worthless, and the unbracketed secant solve raised RuntimeError
+# on all six cases. The standard error is the sample standard deviation of the discounted
+# antithetic pair payoffs divided by sqrt(num_paths); it is zero where both options are
+# worthless, which the 1e-8 floor covers.
+SECANT_FAILURE_CASES = [
+    (182, 182, 365, 120.0, 80.0, 0.20, 0.05, 0.0078),
+    (182, 182, 365, 100.0, 50.0, 0.20, 0.00, 0.0111),
+    (364, 365, 365, 120.0, 80.0, 0.20, 0.05, 0.0166),
+    (182, 182, 365, 200.0, 80.0, 0.60, 0.05, 0.0225),
+    (30, 365, 365, 150.0, 50.0, 0.05, 0.05, 0.0),
+    (7, 30, 30, 200.0, 50.0, 0.20, 0.05, 0.0),
+]
+
+
+@pytest.mark.parametrize("choose_days, call_days, put_days, k_c, k_p, vol, rate, mc_se", SECANT_FAILURE_CASES)
+def test_value_where_secant_solve_failed(choose_days, call_days, put_days, k_c, k_p, vol, rate, mc_se):
+    """The analytic value is finite, within four Monte Carlo standard errors of value_mc and
+    between the better vanilla option and the sum of both."""
+    value_dt = Date(1, 1, 2015)
+    stock_price = 100.0
+    choose_dt = value_dt.add_days(choose_days)
+    call_expiry_dt = value_dt.add_days(call_days)
+    put_expiry_dt = value_dt.add_days(put_days)
+    discount_curve = FlatDiscountCurve(value_dt, rate)
+    dividend_curve = FlatDiscountCurve(value_dt, 0.0)
+    model = BlackScholes(vol)
+    option = EquityChooserOption(choose_dt, call_expiry_dt, put_expiry_dt, k_c, k_p)
+
+    v = option.value(value_dt, stock_price, discount_curve, dividend_curve, model)
+    v_mc = option.value_mc(value_dt, stock_price, discount_curve, dividend_curve, model, 200000, 11)
+
+    call_int = OptionTypes.EUROPEAN_CALL.value
+    put_int = OptionTypes.EUROPEAN_PUT.value
+    call = european_value(stock_price, call_days / 365.0, k_c, rate, 0.0, vol, call_int)
+    put = european_value(stock_price, put_days / 365.0, k_p, rate, 0.0, vol, put_int)
+
+    assert np.isfinite(v)
+    assert abs(v - v_mc) < 4.0 * mc_se + 1e-8
+    assert max(call, put) - 1e-10 <= v <= call + put + 1e-10
+
+
+def test_reference_values_unchanged_by_bracketed_solve():
+    """The Haug, Matlab and derivicom cases above value to 1e-8 as they did with the secant
+    solve; this guard passes on both and pins the values more tightly than assert_close."""
+    cases = [
+        (Date(1, 1, 2015), Date(2, 4, 2015), Date(1, 7, 2015), Date(2, 8, 2015),
+         55.0, 48.0, 50.0, 0.35, 0.10, 0.05, 6.034212102187),
+        (Date(1, 6, 2007), Date(31, 8, 2007), Date(2, 12, 2007), Date(2, 12, 2007),
+         60.0, 60.0, 50.0, 0.20, 0.10, 0.05, 8.931595212090),
+        (Date(1, 1, 2007), Date(1, 2, 2007), Date(1, 4, 2007), Date(1, 5, 2007),
+         40.0, 35.0, 38.0, 0.20, 0.08, 0.0625, 1.105213870092),
+    ]
+    for value_dt, choose_dt, call_expiry_dt, put_expiry_dt, k_c, k_p, s, vol, r, q, expected in cases:
+        option = EquityChooserOption(choose_dt, call_expiry_dt, put_expiry_dt, k_c, k_p)
+        v = option.value(value_dt, s, FlatDiscountCurve(value_dt, r), FlatDiscountCurve(value_dt, q),
+                         BlackScholes(vol))
+        assert abs(v - expected) < 1e-8
