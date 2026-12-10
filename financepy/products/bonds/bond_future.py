@@ -4,7 +4,6 @@
 
 from ...products.bonds.bond import Bond, YTMCalcType
 from ...utils.date import Date
-from ...utils.day_count import DayCount, DayCountTypes
 from ...utils.error import FinError
 from ...utils.helpers import label_to_string, check_argument_types
 
@@ -183,10 +182,9 @@ class BondFuture:
 
     def delivery_years(self, bond: Bond) -> float:
         """
-        Calculate the fractional years from the first delivery date to the
-        bond maturity.
-
-        Uses ACT/ACT ISDA day count convention.
+        Calculate the years from the first delivery date to the bond
+        maturity, counted in whole years and whole months as in the CME
+        conversion factor rules.
 
         Parameters
         ----------
@@ -198,14 +196,16 @@ class BondFuture:
         float
             Fractional years (e.g., 5.25 years).
         """
-        dc = DayCount(DayCountTypes.ACT_ACT_ISDA)
+        first_dt = self.first_delivery_dt
+        maturity_dt = bond.maturity_dt
 
-        year_frac, _, _ = dc.year_frac(self.first_delivery_dt, bond.maturity_dt)
+        months = 12 * (maturity_dt.y - first_dt.y) + maturity_dt.m - first_dt.m
 
-        years = int(year_frac)
-        months = int(12 * (year_frac - years))
-        del_years = years + months / 12
-        return del_years
+        # A month is whole once its day of the month has been reached
+        if maturity_dt.d < first_dt.d:
+            months -= 1
+
+        return months / 12
 
     ###########################################################################
 

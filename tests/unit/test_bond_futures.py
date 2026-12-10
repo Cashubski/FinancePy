@@ -84,6 +84,24 @@ def test_bond_future_2():
     assert round(tia, 4) == 91961.6694
 
 
+def test_conversion_factor_month_end_maturity():
+    """CME counts whole years and whole months from the first delivery day to
+    maturity. From 1 Mar 2015 to 30 Nov 2021 that is 6 years and 8 months,
+    which rounds down to 6 years and 6 months."""
+
+    future = BondFuture("TYH5", Date(1, 3, 2015), Date(31, 3, 2015), 100000, 0.06)
+    bond = Bond(Date(30, 11, 2014), Date(30, 11, 2021), 0.02, freq, basis)
+
+    assert future.delivery_years(bond) == pytest.approx(6 + 8 / 12)
+
+    # CME formula with n = 6 and z = 6, so v = 6 and b = 0
+    c = 1.0 / 1.03**12
+    d = 0.02 / 0.06 * (1.0 - c)
+    expected = round((0.02 / 2 + c + d) / 1.03, 4)
+
+    assert future.conversion_factor(bond) == expected
+
+
 ########################################################################################
 
 
