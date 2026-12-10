@@ -116,6 +116,11 @@ def value_barrier_option_mc(
 
     process = ProcessSimulator()
 
+    # get_process takes the number of steps per year and derives the number
+    # of steps to expiry from t, so the barrier is observed num_obs_per_year
+    # times a year. At least one step is taken for very short expiries.
+    num_annual_steps = max(num_obs_per_year, int(np.ceil(1.0 / t)))
+
     # Barrier has already knocked in, so this is now vanilla.
     if simple_call or simple_put:
 
@@ -123,7 +128,7 @@ def value_barrier_option_mc(
             process_type,
             t,
             model_params,
-            1,
+            num_annual_steps,
             num_paths,
             seed,
         )
@@ -138,16 +143,11 @@ def value_barrier_option_mc(
         return payoff.mean() * np.exp(-r * t)
 
     # Full barrier simulation.
-    num_time_steps = max(
-        1,
-        int(np.ceil(t * num_obs_per_year)),
-    )
-
     s_all = process.get_process(
         process_type,
         t,
         model_params,
-        num_time_steps,
+        num_annual_steps,
         num_paths,
         seed,
     )

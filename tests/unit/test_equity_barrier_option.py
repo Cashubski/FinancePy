@@ -66,7 +66,7 @@ def test_down_and_in_call():
         value_dt, stock_price, discount_curve, dividend_curve, model
     )
 
-    assert round(value_mc, 3) == 1.551
+    assert round(value_mc, 3) == 1.519
 
 
 ########################################################################################
@@ -178,7 +178,7 @@ def test_down_and_in_put():
         value_dt, stock_price, discount_curve, dividend_curve, model
     )
 
-    assert round(value_mc, 4) == 18.2472
+    assert round(value_mc, 4) == 18.2326
 
 
 ########################################################################################
