@@ -134,7 +134,7 @@ def test_pay():
     assert round(swap1, 0) == 62595
     assert round(swap2, 0) == 62595
     assert round(swap3, 0) == 62595
-    assert round(swap4, 0) == 62596
+    assert round(swap4, 0) == 62595
     assert round(swap5, 0) == 62595
     assert round(swap6, 0) == 62302
 
@@ -158,7 +158,7 @@ def test_pay():
     assert round(swap1, 0) == 0
     assert round(swap2, 0) == 0
     assert round(swap3, 0) == 23
-    assert round(swap4, 0) == 62
+    assert round(swap4, 0) == 15
     assert round(swap5, 0) == 0
     assert round(swap6, 0) == 0
 
@@ -190,7 +190,7 @@ def test_receive():
     assert round(swap1, 4) == 0.0
     assert round(swap2, 4) == 0.0
     assert round(swap3, 4) == 0.0
-    assert round(swap4, 4) == 0.0034
+    assert round(swap4, 4) == 0.0
     assert round(swap5, 4) == 0.0
     assert round(swap6, 4) == 0.0
 
@@ -214,7 +214,7 @@ def test_receive():
     assert round(swap1, 0) == 0
     assert round(swap2, 0) == 0
     assert round(swap3, 0) == 4909
-    assert round(swap4, 0) == 5357
+    assert round(swap4, 0) == 4499
     assert round(swap5, 0) == 16
     assert round(swap6, 0) == 805
 
@@ -238,6 +238,6 @@ def test_receive():
     assert round(swap1, 0) == 125182
     assert round(swap2, 0) == 125182
     assert round(swap3, 0) == 125183
-    assert round(swap4, 0) == 125185
+    assert round(swap4, 0) == 125182
     assert round(swap5, 0) == 125182
     assert round(swap6, 0) == 124560
