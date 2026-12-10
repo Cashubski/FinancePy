@@ -69,8 +69,8 @@ def vol_function_sabr(params, f, k, t):
 @njit(float64(float64[:], float64, float64, float64), fastmath=True, cache=True)
 def vol_function_sabr_beta_one(params, f, k, t):
     """This is the SABR function with the exponent beta set equal to 1 so only
-    3 parameters are free. The first parameter is alpha, then nu and the third
-    parameter is rho. Check the order as it is not the same as main SABR fn"""
+    3 parameters are free. The first parameter is alpha, then rho and the third
+    parameter is nu, the same order as the main SABR function without beta."""
 
     alpha = params[0]
     rho = params[1]

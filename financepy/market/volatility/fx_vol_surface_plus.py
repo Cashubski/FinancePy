@@ -1896,8 +1896,7 @@ class FXVolSurfacePlus:
                     x_init = [c0, c1, c2]
 
             elif self.vol_func_type == VolFuncTypes.SABR:
-                # SABR parameters are alpha, nu, rho
-                # SABR parameters are alpha, nu, rho
+                # SABR parameters are alpha, beta, rho, nu
                 alpha = 0.174
                 beta = 1.0
                 rho = -0.112
@@ -1906,7 +1905,7 @@ class FXVolSurfacePlus:
                 x_init = [alpha, beta, rho, nu]
 
             elif self.vol_func_type == VolFuncTypes.SABR_BETA_ONE:
-                # SABR parameters are alpha, nu, rho
+                # SABR parameters are alpha, rho, nu
                 alpha = 0.174
                 beta = 1.0  # FIXED
                 rho = -0.112
@@ -1915,7 +1914,7 @@ class FXVolSurfacePlus:
                 x_init = [alpha, rho, nu]
 
             elif self.vol_func_type == VolFuncTypes.SABR_BETA_HALF:
-                # SABR parameters are alpha, nu, rho
+                # SABR parameters are alpha, rho, nu
                 alpha = 0.174
                 beta = 0.50  # FIXED
                 rho = -0.112

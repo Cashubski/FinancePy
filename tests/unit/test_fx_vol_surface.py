@@ -8,6 +8,7 @@ from financepy.market.volatility.fx_vol_surface import FXVolSurface
 from financepy.market.curves.flat_discount_curve import FlatDiscountCurve
 
 import numpy as np
+import pytest
 
 verbose_calibration = False
 
@@ -212,5 +213,64 @@ def test_fin_fx_mkt_vol_surface4(capsys):
     )
 
     fx_market.check_calibration(verbose_calibration)
+    captured = capsys.readouterr()
+    assert captured.out == ""
+
+
+########################################################################################
+
+
+@pytest.mark.parametrize("delta_method", list(FXDeltaMethodTypes))
+def test_fin_fx_mkt_vol_surface_sabr_beta_one(capsys, delta_method):
+
+    # Clark EURUSD data from test_fin_fx_mkt_vol_surface1 fitted with the fixed
+    # beta = 1 SABR smile under each delta convention. The solver starts from
+    # alpha = 0.174, rho = -0.112, nu = 0.817 in the order the vol function
+    # reads them. Started with rho and nu swapped (a negative vol of vol) the
+    # BFGS solve stops short of the calibration tolerance for three of the
+    # four delta conventions, so the constructor raises, and where it does
+    # converge it lands on the mirrored solution with nu < 0.
+
+    value_dt = Date(10, 4, 2020)
+
+    domestic_curve = FlatDiscountCurve(value_dt, 0.02940)  # USD
+    foreign_curve = FlatDiscountCurve(value_dt, 0.03460)  # EUR
+
+    tenors = ["1M", "2M", "3M", "6M", "1Y", "2Y"]
+    atm_vols = np.array([21.00, 21.00, 20.750, 19.400, 18.250, 17.677])
+    mkt_strangle_25d_vols = np.array([0.65, 0.75, 0.85, 0.90, 0.95, 0.85])
+    rsk_reversal_25d_vols = np.array([-0.20, -0.25, -0.30, -0.50, -0.60, -0.562])
+
+    fx_market = FXVolSurface(
+        value_dt,
+        1.3465,
+        "EURUSD",
+        "EUR",
+        domestic_curve,
+        foreign_curve,
+        tenors,
+        atm_vols,
+        mkt_strangle_25d_vols,
+        rsk_reversal_25d_vols,
+        FXATMMethodTypes.FWD_DELTA_NEUTRAL,
+        delta_method,
+        VolFuncTypes.SABR_BETA_ONE,
+    )
+
+    alpha = fx_market.parameters[:, 0]
+    rho = fx_market.parameters[:, 1]
+    nu = fx_market.parameters[:, 2]
+
+    assert np.all(alpha > 0.0)
+    assert np.all(np.abs(rho) < 1.0)
+    assert np.all(nu > 0.0)
+
+    # The 25d risk reversals are all negative, so the skew is negative
+    assert np.all(rho < 0.0)
+
+    # Each smile reprices the ATM vol, the 25d market strangle and the 25d
+    # risk reversal. The largest residual over the four delta conventions is
+    # below 1e-7, the same order as the CLARK fits on this data.
+    fx_market.check_calibration(verbose_calibration, tol=1e-6)
     captured = capsys.readouterr()
     assert captured.out == ""
