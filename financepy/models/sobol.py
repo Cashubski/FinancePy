@@ -35,6 +35,7 @@ import numpy as np
 from numba import njit
 
 from ..utils.math import norminvcdf
+from ..utils.error import FinError
 
 # This code loads sobol coefficients from binary numpy file and allocates
 # contents to static global variables.
@@ -77,6 +78,12 @@ def get_uniform_sobol(num_points, dimension):
     global s_arr
     global a_arr
     global m_i
+
+    # The tables hold direction numbers for dimensions 2 to 1001 (the first
+    # dimension needs none). Numba does not check bounds, so a larger
+    # dimension would read past the tables and crash the interpreter.
+    if dimension < 1 or dimension > s_arr.shape[0] + 1:
+        raise FinError("Sobol dimension must be between 1 and 1001.")
 
     # ll = number of bits needed
     ll = int(np.ceil(np.log(num_points + 1) / np.log(2.0)))
