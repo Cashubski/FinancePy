@@ -1,11 +1,18 @@
 import warnings
 import numpy as np
-from scipy.optimize.linesearch import (
-    line_search_wolfe1,
-    line_search_wolfe2,
-)
 
-from scipy.optimize import LineSearchWarning
+try:
+    from scipy.optimize._linesearch import (
+        LineSearchWarning,
+        line_search_wolfe1,
+        line_search_wolfe2,
+    )
+except ImportError:  # scipy < 1.8 kept these in the public module
+    from scipy.optimize.linesearch import (
+        LineSearchWarning,
+        line_search_wolfe1,
+        line_search_wolfe2,
+    )
 
 Inf = np.inf
 EPSILON = 1.4901161193847656e-8
