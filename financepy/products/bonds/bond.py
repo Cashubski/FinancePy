@@ -945,17 +945,24 @@ class Bond:
         class BumpedZeroTentCurve:
             def __init__(self, base_curve: DiscountCurve, settle_dt: Date, tenors, node_index: int, bump: float) -> None:
                 self.base_curve = base_curve
+                self.anchor_dt = base_curve.anchor_dt
                 self.settle_dt = settle_dt
                 self.tenors = tenors
                 self.node_index = node_index
                 self.bump = bump
 
             def df(self, dt):
+                # Same interface as DiscountCurve.df: a float for a Date, an array for a list
+                if isinstance(dt, Date):
+                    return self._df_single(dt)
+                return np.array([self._df_single(d) for d in dt], dtype=float)
+
+            def _df_single(self, dt):
+                base_df = self.base_curve.df(dt)
                 t = (dt - self.settle_dt) / G_DAYS_IN_YEAR
                 if t <= 0.0:
-                    return 1.0
+                    return base_df
 
-                base_df = self.base_curve.df(dt)
                 z = zero_rate_from_df(base_df, t)
                 w = tent_weight(t, self.node_index, self.tenors)
                 z_bumped = z + self.bump * w
