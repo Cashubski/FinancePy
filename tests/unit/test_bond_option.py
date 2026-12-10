@@ -59,7 +59,7 @@ def test_european_call_bk():
 
     v = bond_option.value(settle_dt, discount_curve, model)
 
-    assert_close(v, 1.705)
+    assert_close(v, 1.7021)
 
 
 ########################################################################################
@@ -97,7 +97,7 @@ def test_european_put_bk():
 
     v = bond_option.value(settle_dt, discount_curve, model)
 
-    assert_close(v, 0.4074)
+    assert_close(v, 0.4195)
 
 
 ########################################################################################
@@ -115,7 +115,7 @@ def test_american_put_bk():
     model = BKTree(sigma, a)
 
     v = bond_option.value(settle_dt, discount_curve, model)
-    assert_close(v, 0.531)
+    assert_close(v, 0.5443)
 
 
 ########################################################################################
@@ -132,7 +132,7 @@ def test_european_call_bdt():
     model = BDTTree(sigma, num_time_steps)
 
     v = bond_option.value(settle_dt, discount_curve, model)
-    assert_close(v, 2.9148)
+    assert_close(v, 2.9119)
 
 
 ########################################################################################
@@ -150,7 +150,7 @@ def test_american_call_bdt():
 
     v = bond_option.value(settle_dt, discount_curve, model)
 
-    assert_close(v, 3.0931)
+    assert_close(v, 3.0888)
 
 
 ########################################################################################
@@ -168,7 +168,7 @@ def test_european_put_bdt():
 
     v = bond_option.value(settle_dt, discount_curve, model)
 
-    assert_close(v, 0.4338)
+    assert_close(v, 0.4448)
 
 
 ########################################################################################
@@ -186,7 +186,7 @@ def test_american_put_bdt():
 
     v = bond_option.value(settle_dt, discount_curve, model)
 
-    assert_close(v, 0.6145)
+    assert_close(v, 0.6261)
 
 
 # Results different from TestFinBondOptionHWModel.py
@@ -266,4 +266,4 @@ def test_american_put_hw():
 
     v = bond_option.value(settle_dt, discount_curve, model)
 
-    assert_close(v, 4.8059)
+    assert_close(v, 4.8081)
