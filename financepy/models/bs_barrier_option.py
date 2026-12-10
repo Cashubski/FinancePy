@@ -1,15 +1,42 @@
-from math import erf, exp, log, sqrt
+from math import erf, erfc, exp, log, pi, sqrt
 
 import numba as nb
 import numpy as np
 
 _SQRT_2 = sqrt(2.0)
+_HALF_LOG_2PI = 0.5 * log(2.0 * pi)
 
 
 @nb.njit(cache=True)
 def _norm_cdf(x: float) -> float:
     """Numba-compatible scalar normal CDF."""
     return 0.5 * (1.0 + erf(x / _SQRT_2))
+
+
+@nb.njit(cache=True)
+def _log_norm_cdf(x: float) -> float:
+    """Numba-compatible log of the scalar normal CDF, finite in the lower
+    tail where _norm_cdf underflows to zero."""
+    if x > -35.0:
+        return log(0.5 * erfc(-x / _SQRT_2))
+
+    # erfc underflows below about -37; use the asymptotic expansion
+    # N(x) = phi(x) / |x| * (1 - 1/x^2 + 3/x^4 - 15/x^6 + 105/x^8 ...)
+    # whose next term is below 1e-12 at x = -35.
+    x2 = x * x
+    series = 1.0 - 7.0 / x2
+    series = 1.0 - 5.0 / x2 * series
+    series = 1.0 - 3.0 / x2 * series
+    series = 1.0 - 1.0 / x2 * series
+    return -0.5 * x2 - log(-x) - _HALF_LOG_2PI + log(series)
+
+
+@nb.njit(cache=True)
+def _power_times_cdf(log_power: float, x: float) -> float:
+    """exp(log_power) * N(x) formed in log space. At low volatility the
+    power overflows while N(x) underflows and inf * 0 gives NaN, although
+    the product itself is bounded."""
+    return exp(log_power + _log_norm_cdf(x))
 
 
 @nb.njit(cache=True)
@@ -115,37 +142,39 @@ def _fx_barrier_price_scalar(
         + ll * sigma_root_t
     )
 
-    h_over_s = h / s0
-    power_1 = h_over_s ** (2.0 * ll)
-    power_2 = h_over_s ** (2.0 * ll - 2.0)
+    # (h / s0) ** (2 ll) and (h / s0) ** (2 ll - 2) only ever multiply a
+    # normal CDF, so keep their logs and form each product in log space.
+    log_h_over_s = log(h / s0)
+    log_power_1 = 2.0 * ll * log_h_over_s
+    log_power_2 = log_power_1 - 2.0 * log_h_over_s
 
     if barrier_type == 1:  # Down-and-out call
         if h >= k:
             return (
                 s0 * dq * _norm_cdf(x1)
                 - k * df * _norm_cdf(x1 - sigma_root_t)
-                - s0 * dq * power_1 * _norm_cdf(y1)
-                + k * df * power_2 * _norm_cdf(y1 - sigma_root_t)
+                - s0 * dq * _power_times_cdf(log_power_1, y1)
+                + k * df * _power_times_cdf(log_power_2, y1 - sigma_root_t)
             )
 
         call_in = (
-            s0 * dq * power_1 * _norm_cdf(y)
-            - k * df * power_2 * _norm_cdf(y - sigma_root_t)
+            s0 * dq * _power_times_cdf(log_power_1, y)
+            - k * df * _power_times_cdf(log_power_2, y - sigma_root_t)
         )
         return call_value - call_in
 
     if barrier_type == 2:  # Down-and-in call
         if h <= k:
             return (
-                s0 * dq * power_1 * _norm_cdf(y)
-                - k * df * power_2 * _norm_cdf(y - sigma_root_t)
+                s0 * dq * _power_times_cdf(log_power_1, y)
+                - k * df * _power_times_cdf(log_power_2, y - sigma_root_t)
             )
 
         call_out = (
             s0 * dq * _norm_cdf(x1)
             - k * df * _norm_cdf(x1 - sigma_root_t)
-            - s0 * dq * power_1 * _norm_cdf(y1)
-            + k * df * power_2 * _norm_cdf(y1 - sigma_root_t)
+            - s0 * dq * _power_times_cdf(log_power_1, y1)
+            + k * df * _power_times_cdf(log_power_2, y1 - sigma_root_t)
         )
         return call_value - call_out
 
@@ -154,12 +183,15 @@ def _fx_barrier_price_scalar(
             return (
                 s0 * dq * _norm_cdf(x1)
                 - k * df * _norm_cdf(x1 - sigma_root_t)
-                - s0 * dq * power_1
-                * (_norm_cdf(-y) - _norm_cdf(-y1))
-                + k * df * power_2
+                - s0 * dq
                 * (
-                    _norm_cdf(-y + sigma_root_t)
-                    - _norm_cdf(-y1 + sigma_root_t)
+                    _power_times_cdf(log_power_1, -y)
+                    - _power_times_cdf(log_power_1, -y1)
+                )
+                + k * df
+                * (
+                    _power_times_cdf(log_power_2, -y + sigma_root_t)
+                    - _power_times_cdf(log_power_2, -y1 + sigma_root_t)
                 )
             )
 
@@ -172,12 +204,15 @@ def _fx_barrier_price_scalar(
         call_in = (
             s0 * dq * _norm_cdf(x1)
             - k * df * _norm_cdf(x1 - sigma_root_t)
-            - s0 * dq * power_1
-            * (_norm_cdf(-y) - _norm_cdf(-y1))
-            + k * df * power_2
+            - s0 * dq
             * (
-                _norm_cdf(-y + sigma_root_t)
-                - _norm_cdf(-y1 + sigma_root_t)
+                _power_times_cdf(log_power_1, -y)
+                - _power_times_cdf(log_power_1, -y1)
+            )
+            + k * df
+            * (
+                _power_times_cdf(log_power_2, -y + sigma_root_t)
+                - _power_times_cdf(log_power_2, -y1 + sigma_root_t)
             )
         )
         return call_value - call_in
@@ -185,35 +220,35 @@ def _fx_barrier_price_scalar(
     if barrier_type == 6:  # Up-and-in put
         if h > k:
             return (
-                -s0 * dq * power_1 * _norm_cdf(-y)
-                + k * df * power_2
-                * _norm_cdf(-y + sigma_root_t)
+                -s0 * dq * _power_times_cdf(log_power_1, -y)
+                + k * df
+                * _power_times_cdf(log_power_2, -y + sigma_root_t)
             )
 
         put_out = (
             -s0 * dq * _norm_cdf(-x1)
             + k * df * _norm_cdf(-x1 + sigma_root_t)
-            + s0 * dq * power_1 * _norm_cdf(-y1)
-            - k * df * power_2
-            * _norm_cdf(-y1 + sigma_root_t)
+            + s0 * dq * _power_times_cdf(log_power_1, -y1)
+            - k * df
+            * _power_times_cdf(log_power_2, -y1 + sigma_root_t)
         )
         return put_value - put_out
 
     if barrier_type == 5:  # Up-and-out put
         if h >= k:
             put_in = (
-                -s0 * dq * power_1 * _norm_cdf(-y)
-                + k * df * power_2
-                * _norm_cdf(-y + sigma_root_t)
+                -s0 * dq * _power_times_cdf(log_power_1, -y)
+                + k * df
+                * _power_times_cdf(log_power_2, -y + sigma_root_t)
             )
             return put_value - put_in
 
         return (
             -s0 * dq * _norm_cdf(-x1)
             + k * df * _norm_cdf(-x1 + sigma_root_t)
-            + s0 * dq * power_1 * _norm_cdf(-y1)
-            - k * df * power_2
-            * _norm_cdf(-y1 + sigma_root_t)
+            + s0 * dq * _power_times_cdf(log_power_1, -y1)
+            - k * df
+            * _power_times_cdf(log_power_2, -y1 + sigma_root_t)
         )
 
     if barrier_type == 7:  # Down-and-out put
@@ -223,12 +258,15 @@ def _fx_barrier_price_scalar(
         put_in = (
             -s0 * dq * _norm_cdf(-x1)
             + k * df * _norm_cdf(-x1 + sigma_root_t)
-            + s0 * dq * power_1
-            * (_norm_cdf(y) - _norm_cdf(y1))
-            - k * df * power_2
+            + s0 * dq
             * (
-                _norm_cdf(y - sigma_root_t)
-                - _norm_cdf(y1 - sigma_root_t)
+                _power_times_cdf(log_power_1, y)
+                - _power_times_cdf(log_power_1, y1)
+            )
+            - k * df
+            * (
+                _power_times_cdf(log_power_2, y - sigma_root_t)
+                - _power_times_cdf(log_power_2, y1 - sigma_root_t)
             )
         )
         return put_value - put_in
@@ -240,12 +278,15 @@ def _fx_barrier_price_scalar(
         return (
             -s0 * dq * _norm_cdf(-x1)
             + k * df * _norm_cdf(-x1 + sigma_root_t)
-            + s0 * dq * power_1
-            * (_norm_cdf(y) - _norm_cdf(y1))
-            - k * df * power_2
+            + s0 * dq
             * (
-                _norm_cdf(y - sigma_root_t)
-                - _norm_cdf(y1 - sigma_root_t)
+                _power_times_cdf(log_power_1, y)
+                - _power_times_cdf(log_power_1, y1)
+            )
+            - k * df
+            * (
+                _power_times_cdf(log_power_2, y - sigma_root_t)
+                - _power_times_cdf(log_power_2, y1 - sigma_root_t)
             )
         )
 
