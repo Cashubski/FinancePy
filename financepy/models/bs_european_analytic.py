@@ -425,7 +425,12 @@ def _secant_iv(
     price_tol=1.0e-10,
     maxiter=50,
 ):
-    """Secant solver specialized for Black-Scholes implied volatility."""
+    """Secant solver specialized for Black-Scholes implied volatility.
+
+    Returns a negative value when the iteration fails. The caller is compiled
+    with fastmath, under which a NaN cannot be used to signal failure because
+    the isfinite test on the result is optimised away.
+    """
 
     p0 = x0
 
@@ -453,7 +458,7 @@ def _secant_iv(
     for _ in range(maxiter):
 
         if q1 == q0:
-            return np.nan
+            return -1.0
 
         if abs(q1) > abs(q0):
             ratio = q0 / q1
@@ -463,7 +468,7 @@ def _secant_iv(
             p = (-ratio * p0 + p1) / (1.0 - ratio)
 
         if not np.isfinite(p) or p <= 0.0:
-            return np.nan
+            return -1.0
 
         qp = _f_iv(
             p, s, t, k, r, q, price, opt_type_value
@@ -481,7 +486,7 @@ def _secant_iv(
         p1 = p
         q1 = qp
 
-    return np.nan
+    return -1.0
 
 
 ########################################################################################
@@ -688,7 +693,8 @@ def implied_volatility(
         maxiter=50,
     )
 
-    if not np.isfinite(sigma) or sigma <= 0.0:
+    # The secant solver signals failure with a negative value.
+    if sigma <= 0.0:
         sigma = _bisection_iv(
             1.0e-4,
             10.0,
