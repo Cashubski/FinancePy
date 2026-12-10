@@ -11,8 +11,10 @@ from financepy.utils.global_vars import G_DAYS_IN_YEAR
 from financepy.models.equity_crr_tree import crr_tree_val_avg
 from financepy.models.bs_american_analytic import BlackScholesAlgorithmTypes
 from financepy.models.bs_american_analytic import american_value
+from financepy.models.bs_european_analytic import european_value
 
 from financepy.models.finite_difference import black_scholes_fd, fn_dx, fn_dxx
+from financepy.models.finite_difference import option_payoff
 from financepy.models.finite_difference import solve_tridiagonal_matrix
 from financepy.models.finite_difference import band_matrix_multiplication
 from financepy.utils.math import transpose_tridiagonal_matrix
@@ -695,3 +697,94 @@ def test_transpose_tridiagonal_matrix():
     mt = transpose_tridiagonal_matrix(m)
 
     np.testing.assert_array_equal(_tridiagonal_to_dense(mt), _tridiagonal_to_dense(m).T)
+
+
+########################################################################################
+
+
+def test_odd_num_samples_values_at_spot():
+    """The value is read at the middle grid node, which is only the spot when the number
+    of intervals is even. An odd num_samples used to return the value half a step above
+    the spot: 13.197 against 13.020 for 501 intervals."""
+    s, t, k, r, q, vol = 100.0, 1.0, 100.0, 0.05, 0.02, 0.3
+    opt_type_value = OptionTypes.EUROPEAN_CALL.value
+
+    bs = european_value(s, t, k, r, q, vol, opt_type_value)
+
+    for num_samples in (500, 501):
+        v = black_scholes_fd(
+            s, vol, t, k, r, q, opt_type_value, num_steps_per_year=400, num_samples=num_samples
+        )
+        # 500 intervals are 6.5e-4 below Black-Scholes
+        assert v == approx(bs, abs=1e-3)
+
+
+########################################################################################
+
+
+def test_odd_num_samples_american_put_dispatcher():
+    """Through american_value an odd num_samples agrees with the even grid next to it.
+    It used to be 10.408 against 10.470."""
+    s, t, k, r, q, vol = 100.0, 1.0, 100.0, 0.05, 0.02, 0.3
+    opt_type = OptionTypes.AMERICAN_PUT
+    algo_type = BlackScholesAlgorithmTypes.FINITE_DIFFERENCE
+
+    v_even = american_value(s, t, k, r, q, vol, opt_type, algo_type, num_samples=1000)
+    v_odd = american_value(s, t, k, r, q, vol, opt_type, algo_type, num_samples=1001)
+
+    # 1000 and 1002 intervals differ by 2.3e-6
+    assert v_odd == approx(v_even, abs=1e-4)
+
+
+########################################################################################
+
+
+def test_smooth_payoff_cell_averages():
+    """With smooth=True each interior node carries the payoff averaged over its cell and
+    the two end nodes, which have no cell, carry the exact payoff. The top node used to
+    be 1.0 for the call and 1.0 - (s - k) for the put, and the put was not a cell average
+    so it was positive above the strike."""
+    k = 100.0
+    s = np.exp(np.linspace(np.log(50.0), np.log(200.0), 9))
+    sl = 0.5 * (np.roll(s, 1) + s)
+    su = 0.5 * (s + np.roll(s, -1))
+
+    call = option_payoff(s, k, True, False, OptionTypes.EUROPEAN_CALL.value)[0]
+    put = option_payoff(s, k, True, False, OptionTypes.EUROPEAN_PUT.value)[0]
+
+    assert call[0] == approx(0.0, abs=1e-12)
+    assert call[-1] == approx(s[-1] - k, abs=1e-12)
+    assert put[0] == approx(k - s[0], abs=1e-12)
+    assert put[-1] == approx(0.0, abs=1e-12)
+
+    for i in range(1, len(s) - 1):
+        # The trapezium rule is exact for the kinked payoff once the strike is a node
+        x = np.unique(np.append(np.linspace(sl[i], su[i], 11), np.clip(k, sl[i], su[i])))
+        for payoff, f in ((call, np.maximum(x - k, 0.0)), (put, np.maximum(k - x, 0.0))):
+            cell_avg = np.sum(0.5 * (f[1:] + f[:-1]) * np.diff(x)) / (su[i] - sl[i])
+            assert payoff[i] == approx(cell_avg, abs=1e-9)
+
+    assert np.all(np.abs(put[1:-1][sl[1:-1] >= k]) < 1e-12)
+
+
+########################################################################################
+
+
+@pytest.mark.parametrize("num_std", [2.0, 3.0])
+@pytest.mark.parametrize("opt_type", [OptionTypes.EUROPEAN_CALL, OptionTypes.EUROPEAN_PUT])
+def test_smooth_payoff_matches_unsmoothed(num_std, opt_type):
+    """Smoothing the payoff must not move the price by more than the discretisation
+    error. With the wrong end nodes the smoothed call was 9.58 at num_std=2 and 12.68 at
+    num_std=3 against 13.02 unsmoothed."""
+    s, t, k, r, q, vol = 100.0, 1.0, 100.0, 0.05, 0.02, 0.3
+    kwargs = dict(num_steps_per_year=400, num_samples=1000, num_std=num_std)
+
+    bs = european_value(s, t, k, r, q, vol, opt_type.value)
+    v_raw = black_scholes_fd(s, vol, t, k, r, q, opt_type.value, smooth=False, **kwargs)
+    v_smooth = black_scholes_fd(s, vol, t, k, r, q, opt_type.value, smooth=True, **kwargs)
+
+    # The unsmoothed grid is 4.8e-4 below Black-Scholes at num_std=2 and 6e-5 at 3,
+    # and smoothing moves it by at most 1e-4
+    assert v_raw == approx(bs, abs=1e-3)
+    assert v_smooth == approx(bs, abs=1e-3)
+    assert v_smooth == approx(v_raw, abs=2.5e-4)

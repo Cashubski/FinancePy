@@ -364,6 +364,9 @@ def option_payoff(s, strike, smooth, dig: bool, opt_type_int):
             res = (s >= strike).astype(np.float64)
         else:
             res = np.maximum(s - strike, 0.0)
+
+        if is_put:
+            res = 1.0 - res if dig else res - (s - strike)
     else:
         sl = 0.5 * (np.roll(s, 1) + s)
         su = 0.5 * (s + np.roll(s, -1))
@@ -373,6 +376,11 @@ def option_payoff(s, strike, smooth, dig: bool, opt_type_int):
             res = np.where(
                 su <= strike, 0.0, np.where(strike <= sl, 1.0, (su - strike) / width)
             )
+            res[0] = 1.0 if s[0] >= strike else 0.0
+            res[-1] = 1.0 if s[-1] >= strike else 0.0
+
+            if is_put:
+                res = 1.0 - res
         else:
             res = np.where(
                 su <= strike,
@@ -383,12 +391,16 @@ def option_payoff(s, strike, smooth, dig: bool, opt_type_int):
                     0.5 * (su - strike) ** 2 / width,
                 ),
             )
+            res[0] = max(0.0, s[0] - strike)
+            res[-1] = max(0.0, s[-1] - strike)
 
-        res[0] = 1.0 if s[0] >= strike else 0.0 if dig else max(0.0, s[0] - strike)
-        res[-1] = 1.0 if s[-1] >= strike else 0.0 if dig else max(0.0, s[-1] - strike)
-
-    if is_put:
-        res = 1.0 - res if dig else res - (s - strike)
+            if is_put:
+                # Put-call parity holds cell by cell, so subtract the cell
+                # average of s - strike. The end nodes have no cell.
+                fwd = 0.5 * (sl + su) - strike
+                fwd[0] = s[0] - strike
+                fwd[-1] = s[-1] - strike
+                res = res - fwd
 
     return res[None, :]
 
@@ -439,7 +451,9 @@ def black_scholes_fd(
             opt_type_value,
         )[0, 0]
 
-    # Define grid
+    # Define grid. The number of intervals is made even so that the middle
+    # node, where the value is read off at the end, sits at the spot price.
+    num_samples += num_samples % 2
     std = volatility * (time_to_expiry**0.5)
     xu = num_std * std
     xl = -xu

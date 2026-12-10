@@ -8,6 +8,7 @@ from financepy.models.black_scholes import BlackScholes
 from financepy.utils.date import Date
 from financepy.utils.global_vars import G_DAYS_IN_YEAR
 from financepy.models.equity_crr_tree import crr_tree_val_avg
+from financepy.models.bs_european_analytic import european_value
 
 ########################################################################################
 
@@ -432,6 +433,26 @@ def test_put_option():
     )
 
     assert v == approx(v0, 1e-5)
+
+
+########################################################################################
+
+
+def test_odd_num_samples_values_at_spot():
+    """The value is read at the middle grid node, which is only the spot when the number
+    of intervals is even. An odd num_samples used to return the value half a step above
+    the spot: 13.197 against 13.020 for 501 intervals."""
+    s, t, k, r, q, vol = 100.0, 1.0, 100.0, 0.05, 0.02, 0.3
+    opt_type_value = OptionTypes.EUROPEAN_CALL.value
+
+    bs = european_value(s, t, k, r, q, vol, opt_type_value)
+
+    for num_samples in (500, 501):
+        v = black_scholes_fd_psor(
+            s, vol, t, k, r, q, opt_type_value, num_time_steps=100, num_samples=num_samples
+        )
+        # 500 intervals are 6.2e-4 below Black-Scholes
+        assert v == approx(bs, abs=1e-3)
 
 
 test_european_call()

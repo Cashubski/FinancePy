@@ -39,7 +39,9 @@ def black_scholes_fd_psor(
         allow any number of iterations.
     """
 
-    # Define grid
+    # Define grid. The number of intervals is made even so that the middle
+    # node, where the value is read off at the end, sits at the spot price.
+    num_samples += num_samples % 2
     std = volatility * (time_to_expiry**0.5)
     xu = num_std * std
     xl = -xu
