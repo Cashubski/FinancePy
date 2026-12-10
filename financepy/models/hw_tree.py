@@ -481,11 +481,19 @@ def bermudan_swaption_tree_fast(
     for i in range(0, num_cpns):
         t_cpn = cpn_times[i]
         n = int(round(t_cpn / _dt, 0))
+
+        if n >= len(_tree_times):
+            raise FinError("Cashflow beyond tree maturity")
+
         ttree = _tree_times[n]
         df_flow = _uinterpolate(t_cpn, _df_times, _df_values, INTERP_TYPE_VALUE)
         df_tree = _uinterpolate(ttree, _df_times, _df_values, INTERP_TYPE_VALUE)
         fixed_leg_flows[n] += cpn_flows[i] * 1.0 * df_flow / df_tree
         float_leg_values[n] = strike_price * df_flow / df_tree
+
+    # n rounds an exact half step to even but maturity_step rounds it up, so check it too
+    if maturity_step >= num_time_steps:
+        raise FinError("Cashflow beyond tree maturity")
 
     # Mapped times stores the mapped times and flows and is used to calculate
     # accrued interest in a consistent manner as using actual flows will

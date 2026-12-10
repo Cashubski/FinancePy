@@ -154,6 +154,10 @@ def bermudan_swaption_tree_fast(
     for i in range(0, num_cpns):
         t_cpn = cpn_times[i]
         n = int(t_cpn / dt + 0.50)
+
+        if n >= len(tree_times):
+            raise FinError("Cashflow beyond tree maturity")
+
         ttree = tree_times[n]
         df_flow = _uinterpolate(t_cpn, df_times, df_values, INTERP_TYPE)
         df_tree = _uinterpolate(ttree, df_times, df_values, INTERP_TYPE)
