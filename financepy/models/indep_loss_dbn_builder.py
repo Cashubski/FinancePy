@@ -100,7 +100,7 @@ def portfolio_gcd(actual_losses: Sequence[float]) -> float:
     temp = 0
 
     for i_credit in range(0, num_credits):
-        num2 = int(abs(actual_losses[i_credit]) * scaling)
+        num2 = int(round(abs(actual_losses[i_credit]) * scaling))
         if num2 != 0:
             if temp == 0:
                 temp = num2
@@ -121,18 +121,17 @@ def indep_loss_dbn_recursion_gcd(
 
     num_loss_units = 1
     for i in range(0, len(loss_units)):
-        num_loss_units += int(loss_units[i])
+        num_loss_units += int(round(loss_units[i]))
 
     prev_dbn = np.zeros(num_loss_units)
     prev_dbn[0] = 1.0
 
-    small = 1e-10
     next_dbn = np.zeros(num_loss_units)
 
     for i_credit in range(0, num_credits):
 
         p = cond_default_probs[i_credit]
-        loss = (int)(loss_units[i_credit] + small)
+        loss = int(round(loss_units[i_credit]))
 
         for i_loss_unit in range(0, loss):
             next_dbn[i_loss_unit] = prev_dbn[i_loss_unit] * (1.0 - p)

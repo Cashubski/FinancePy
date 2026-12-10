@@ -42,7 +42,7 @@ def gauss_loss_dbn_recursion_gcd(
 
     num_loss_units = 1
     for lu in loss_units:
-        num_loss_units += int(lu)
+        num_loss_units += int(round(lu))
 
     uncond_loss_dbn = np.zeros(num_loss_units)
 
@@ -254,9 +254,10 @@ def gauss_tranche_surv_prob_recursion(
     loss_units = np.zeros(num_credits)
     num_loss_units = 1  # this is the zero loss
 
+    # Round away the float division error so the units are exact integers
     for i_credit in range(0, num_credits):
-        loss_units[i_credit] = loss_amounts[i_credit] / gcd
-        num_loss_units = num_loss_units + loss_units[i_credit]
+        loss_units[i_credit] = round(loss_amounts[i_credit] / gcd)
+        num_loss_units = num_loss_units + int(loss_units[i_credit])
 
     default_probs = np.zeros(num_credits)
 
